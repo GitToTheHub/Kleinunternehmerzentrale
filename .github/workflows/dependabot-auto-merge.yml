@@ -1,0 +1,60 @@
+name: Merge tested Dependabot action updates
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: ['dependabot/github_actions/**']
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  merge:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'pull_request' && vars.AUTOMATIC_UPDATES_ENABLED != 'false'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Merge an eligible, tested Dependabot update
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          TESTED_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          run=$(gh api "repos/$REPOSITORY/actions/runs/$RUN_ID")
+          pull_request=$(jq -r '.pull_requests[0].number // empty' <<<"$run")
+          if [ -z "$pull_request" ]; then
+            echo 'Keine Pull-Anfrage zu diesem CI-Lauf; nichts zusammenzuführen.'
+            exit 0
+          fi
+
+          metadata=$(gh api "repos/$REPOSITORY/pulls/$pull_request")
+          tested_base_sha=$(jq -r '.pull_requests[0].base.sha' <<<"$run")
+          current_base_sha=$(gh api "repos/$REPOSITORY/git/ref/heads/main" --jq '.object.sha')
+          author=$(jq -r '.user.login' <<<"$metadata")
+          head_sha=$(jq -r '.head.sha' <<<"$metadata")
+          labels=$(jq -r '.labels[].name' <<<"$metadata")
+          body=$(jq -r '.body // ""' <<<"$metadata")
+
+          if [ "$author" != 'dependabot[bot]' ] || ! grep -qx 'github_actions' <<<"$labels"; then
+            echo 'Keine Dependabot-Aktualisierung einer GitHub Action; nichts zusammenzuführen.'
+            exit 0
+          fi
+          if [ "$head_sha" != "$TESTED_SHA" ]; then
+            echo 'Die Pull-Anfrage wurde nach dem erfolgreichen Test geändert; sie wird nicht zusammengeführt.'
+            exit 0
+          fi
+          if [ "$tested_base_sha" != "$current_base_sha" ]; then
+            echo 'Der Hauptbranch wurde nach dem Test geändert; die Pull-Anfrage muss zuerst erneut geprüft werden.'
+            exit 0
+          fi
+          if [[ "$body" != *'update-type: version-update:semver-patch'* && "$body" != *'update-type: version-update:semver-minor'* ]]; then
+            echo 'Hauptversionssprung erkannt; eine kurze manuelle Prüfung bleibt erforderlich.'
+            exit 0
+          fi
+
+          gh pr merge "$pull_request" --repo "$REPOSITORY" --squash --delete-branch --match-head-commit "$TESTED_SHA"
+          # Merges using GITHUB_TOKEN do not trigger push workflows.
+          gh api --method POST "repos/$REPOSITORY/dispatches" -f event_type=dependabot-merged

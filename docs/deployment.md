@@ -62,6 +62,10 @@ eingerichtet bzw. migriert.
 
 ## Lokal dieselben Prüfungen ausführen
 
+Ruby, Rails und Gems werden zusätzlich wöchentlich geprüft und nach erfolgreichen
+Tests automatisch veröffentlicht. Umfang, Testlauf und Abschaltung:
+[Automatische Updates](automatic-updates.md).
+
 `bin/ci` enthält die Anwendungsprüfungen und den Produktionsimage-Check.
 Chrome, Node, Ruby und ein laufender Docker-Dienst sind dafür erforderlich.
 Den Produktionscheck separat starten:

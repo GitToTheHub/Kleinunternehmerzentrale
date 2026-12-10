@@ -4,6 +4,8 @@ on:
   pull_request:
   push:
     branches: [ main ]
+  repository_dispatch:
+    types: [dependencies-updated, dependabot-merged]
   workflow_dispatch:
     inputs:
       setup:
@@ -128,6 +130,9 @@ jobs:
     needs: [scan_ruby, scan_js, lint, test, production_image]
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
+    concurrency:
+      group: production-deployment
+      cancel-in-progress: false
     timeout-minutes: 30
     environment:
       name: production

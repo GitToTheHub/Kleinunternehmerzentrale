@@ -1,0 +1,27 @@
+#!/usr/bin/env ruby
+require_relative "../../lib/dependency_maintenance"
+require "fileutils"
+
+command = ARGV.shift
+path = ARGV.shift || "tmp/dependency-report.json"
+maintenance = DependencyMaintenance.new
+case command
+when "prepare"
+  version = maintenance.prepare(path)
+  File.open(ENV.fetch("GITHUB_OUTPUT"), "a") { |file| file.puts "ruby_version=#{version}" } if ENV["GITHUB_OUTPUT"]
+  puts "Ruby update candidate: #{version}"
+when "verify"
+  changed = maintenance.verify(path)
+  File.open(ENV.fetch("GITHUB_OUTPUT"), "a") { |file| file.puts "changed=#{changed}" } if ENV["GITHUB_OUTPUT"]
+  puts "Dependency changes: #{changed}"
+when "report"
+  report = maintenance.report_manual_updates(path)
+  if ENV["GITHUB_STEP_SUMMARY"]
+    File.open(ENV["GITHUB_STEP_SUMMARY"], "a") do |file|
+      file.puts "## Dependency maintenance\n"
+      file.puts (report["changes"] + report["manual_updates"] + report["warnings"]).map { |line| "- #{line}" }.join("\n")
+    end
+  end
+else
+  abort "Usage: script/maintenance/dependencies prepare|verify|report [REPORT_PATH]"
+end

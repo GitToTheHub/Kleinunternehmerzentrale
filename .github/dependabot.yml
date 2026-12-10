@@ -1,10 +1,6 @@
 version: 2
 updates:
-- package-ecosystem: bundler
-  directory: "/"
-  schedule:
-    interval: weekly
-  open-pull-requests-limit: 10
+# Ruby, Rails und Gems werden gemeinsam durch dependency-maintenance.yml gepflegt.
 - package-ecosystem: github-actions
   directory: "/"
   schedule:

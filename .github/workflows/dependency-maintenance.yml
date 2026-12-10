@@ -1,0 +1,96 @@
+name: Dependency maintenance
+
+on:
+  schedule:
+    - cron: '15 1 * * 1'
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: Geprüfte Ruby-, Rails- und Gem-Updates veröffentlichen (sonst nur testen)
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+# Dieselbe Sperre wie der Deployment-Job; laufende Veröffentlichungen nicht abbrechen.
+concurrency:
+  group: production-deployment
+  cancel-in-progress: false
+
+jobs:
+  update:
+    if: github.ref == 'refs/heads/main' && (vars.AUTOMATIC_UPDATES_ENABLED != 'false' || (github.event_name == 'workflow_dispatch' && !inputs.apply))
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ github.token }}
+      APPLY_UPDATES: ${{ github.event_name == 'schedule' || inputs.apply }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: ruby/setup-ruby@v1
+        with:
+          bundler-cache: false
+      - name: Stabile Ruby-Version aus dem offiziellen Releaseindex ermitteln
+        id: plan
+        run: ruby script/maintenance/dependencies prepare
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: ${{ steps.plan.outputs.ruby_version }}
+          bundler-cache: false
+      - name: Gems einschließlich Rails innerhalb ihrer Hauptversion aktualisieren
+        run: bundle update --all --minor --strict
+      - name: Versionsgrenzen und geänderte Dateien prüfen
+        id: verify
+        run: |
+          ruby script/maintenance/dependencies verify
+          unexpected=$(git diff --name-only | grep -Ev '^([.]tool-versions|Dockerfile|Gemfile[.]lock)$' || true)
+          test -z "$unexpected" || { echo 'Unerwartete Dateiänderungen'; exit 1; }
+          if grep -q '^changed=false$' "$GITHUB_OUTPUT"; then git restore .tool-versions Dockerfile Gemfile.lock; fi
+      - name: Manuell zu prüfende Upgrades im Ergebnisbericht aufführen
+        run: ruby script/maintenance/dependencies report
+      - name: Systembibliotheken installieren
+        if: steps.verify.outputs.changed == 'true'
+        run: sudo apt-get update && sudo apt-get install --no-install-recommends -y libvips poppler-utils
+      - uses: actions/setup-node@v7
+        if: steps.verify.outputs.changed == 'true'
+        with:
+          node-version-file: .nvmrc
+      - name: Sämtliche Anwendungsprüfungen und Produktionsimage-Startprüfung
+        if: steps.verify.outputs.changed == 'true'
+        run: bin/ci
+      - name: Geprüfte Updates ohne Überschreiben zwischenzeitlicher Änderungen veröffentlichen
+        if: steps.verify.outputs.changed == 'true' && env.APPLY_UPDATES == 'true'
+        run: |
+          git diff --exit-code -- . ':!.tool-versions' ':!Dockerfile' ':!Gemfile.lock'
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add .tool-versions Dockerfile Gemfile.lock
+          git commit -m 'Update tested Ruby and gem patch/minor releases'
+          git push origin HEAD:main
+      # GITHUB_TOKEN-Pushes lösen keine Push-Workflows aus. Auch bei einem zuvor
+      # unterbrochenen Dispatch lässt sich so die CI für main erneut starten.
+      - name: CI und anschließendes Deployment für main ausdrücklich starten
+        if: env.APPLY_UPDATES == 'true'
+        env:
+          REPOSITORY: ${{ github.repository }}
+        run: gh api --method POST "repos/$REPOSITORY/dispatches" -f event_type=dependencies-updated
+      - name: Ergebnis kennzeichnen
+        if: always()
+        run: |
+          if [ "$APPLY_UPDATES" = true ]; then
+            echo 'Veröffentlichungslauf: Nach erfolgreichen Prüfungen wird die separate CI für main gestartet. Dort ist das Deployment-Ergebnis zu prüfen.' >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo 'Testlauf: Es wurden keine Updates veröffentlicht.' >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: dependency-maintenance-report
+          path: |
+            tmp/dependency-report.json
+            tmp/screenshots/
+          if-no-files-found: ignore
+          retention-days: 14
