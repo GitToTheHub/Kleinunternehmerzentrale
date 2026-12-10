@@ -4,6 +4,8 @@
 - Lies bei jeder neuen Aufgabe zuerst die relevanten aktuellen Projektdateien und Tests. Frühere Chats und diese Übersicht ersetzen keine Prüfung des Quellcodes; die README enthält teilweise ältere Beschreibungen der Oberfläche.
 - Halte diese Datei kompakt. Aktualisiere sie bei grundlegenden Änderungen an Anforderungen, Architektur oder Konventionen. Detailwissen gehört in vorhandene Fachdateien und Dokumentation; vorübergehende Arbeitsstände und persönliche Rechnungsdaten gehören nicht hierher.
 - Bewahre bestehende, auch uncommittete Änderungen. Ändere echte Rechnungen oder Buchhaltungsdaten nur im ausdrücklich beauftragten Umfang; verwende für Tests ausschließlich Testdaten.
+- Teile Änderungen beim Committen in logisch zusammengehörige Commits auf. Schreibe Betreff und Nachrichtentext auf Deutsch und halte die konkreten Änderungen und ihre Gründe im Nachrichtentext fest.
+- Verwende bei vollständig KI-erstellten Commits den Trailer `Generated-by: [Modellname]` mit dem tatsächlichen Modellnamen. Verwende bei gemeinsam von Mensch und KI erstellten Commits den Trailer `Co-authored-by:`.
 
 ## Produktziel und Bedienung
 - Aktueller Entwicklungsschwerpunkt: eine verständliche Buchhaltung für den persönlichen Betrieb des Nutzers. Tätigkeiten und tatsächliche Geschäftsfälle zuerst klären; keine weiteren Berufsgruppen oder Sonderfall-Automatiken auf Vorrat ergänzen. Vorhandene Daten und Funktionen erst nach Prüfung ihrer Nutzung vereinfachen. Nachvollziehbare Berechnungen und verständlicher Code haben Vorrang vor Funktionsumfang.
