@@ -254,6 +254,11 @@ class InvoicesControllerTest < ActionDispatch::IntegrationTest
     assert_select ".invoice-actions form", count: 0
     assert_select ".invoice-correction-hint form", count: 1
     assert_select ".invoice-cancellation-actions", count: 0
+    assert_select ".invoice-delivery-hint:not([open]) > summary", "E-Rechnung: Versand und Aufbewahrung"
+    assert_select ".invoice-sheet-preview ~ .invoice-action-hints", count: 1
+    assert_select ".invoice-sheet-preview ~ .first-invoice-tip", count: 1
+    assert_select ".invoice-view-payment p", count: 0
+    assert_select ".print-invoice .invoice-action-hints", count: 0
   end
 
   test "optionaler Rechnungstitel bleibt im Entwurf und erscheint auf Rechnung und Uebersicht" do

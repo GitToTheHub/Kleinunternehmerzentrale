@@ -733,7 +733,7 @@ class InvoiceFormTest < ApplicationSystemTestCase
     page.save_screenshot(Rails.root.join("tmp/screenshots/invoice-cash-paid.png"))
   end
 
-  test "Hinweisbox bleibt sichtbar und Aktionen stehen in der gewuenschten Reihenfolge" do
+  test "Rechnung steht vor Zusatzhinweisen und Versanddetails lassen sich auch mobil aufklappen" do
     fill_invoice
     click_button "Festschreiben"
     assert_selector ".print-invoice h1"
@@ -742,9 +742,27 @@ class InvoiceFormTest < ApplicationSystemTestCase
     actions = all(".invoice-actions .button").map(&:text)
     assert_equal [ "Alle Rechnungen", "Drucken oder als PDF speichern", "XRechnung herunterladen (XML)" ], actions
     assert_selector ".invoice-correction-hint form[data-turbo-confirm] button", text: "Rechnung stornieren und korrigieren"
+    assert page.evaluate_script("Boolean(document.querySelector('.invoice-sheet-preview').compareDocumentPosition(document.querySelector('.invoice-action-hints')) & Node.DOCUMENT_POSITION_FOLLOWING)")
+    assert_no_selector ".invoice-delivery-hint[open]"
+    find(".invoice-delivery-hint > summary").click
+    assert_selector ".invoice-delivery-hint[open]", text: "maßgebliche Rechnung"
+    find(".invoice-delivery-hint > summary").send_keys(:space)
+    assert_no_selector ".invoice-delivery-hint[open]"
+    page.refresh
+    assert_selector ".invoice-pages:not(.invoice-pages--rendering) .pagedjs_page"
+    page.execute_script("window.scrollTo({top: 0, behavior: 'instant'})")
+    page.save_screenshot(Rails.root.join("tmp/screenshots/invoice-view-desktop.png"))
+    resize_browser(390, 844)
+    page.execute_script("window.scrollTo({top: 0, behavior: 'instant'})")
+    assert page.evaluate_script("window.scrollY === 0 && document.querySelector('.invoice-sheet-preview').getBoundingClientRect().top < innerHeight")
+    assert page.evaluate_script("document.documentElement.scrollWidth <= innerWidth")
+    page.save_screenshot(Rails.root.join("tmp/screenshots/invoice-view-mobile.png"))
+    find(".invoice-delivery-hint > summary").click
+    assert_selector ".invoice-delivery-hint[open]", text: "maßgebliche Rechnung"
     page.refresh
     assert_selector ".invoice-action-hints", text: "E-Rechnung:"
     assert_selector ".invoice-action-hints", text: "Fehler auf der Rechnung?"
+    assert_no_selector ".invoice-delivery-hint[open]"
   end
 
   test "Kundenaenderungen werden nur beim Festschreiben und nicht bei der Vorschau abgefragt" do
