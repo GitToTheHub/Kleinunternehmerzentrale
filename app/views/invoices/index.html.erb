@@ -6,6 +6,7 @@
 
   <div class="invoice-actions">
     <%= link_to button_label("Rechnung erstellen", icon: :add), new_invoice_path, class: "button button--primary" %>
+    <%= link_to button_label("KI-Rechnungsassistent", icon: :document), invoice_assistant_path, class: "button button--secondary" if Rails.env.local? && current_workspace&.account? %>
     <%= link_to button_label("Angebot erstellen", icon: :add), new_sales_document_path, class: "button button--secondary" %>
     <%= link_to button_label("Auftrag erstellen", icon: :add), new_sales_document_path(kind: "order"), class: "button button--secondary" %>
     <%= link_to button_label("Schlussrechnung erstellen", icon: :add), new_invoice_path(billing_kind: "final"), class: "button button--secondary" if @settlement_groups.any? %>

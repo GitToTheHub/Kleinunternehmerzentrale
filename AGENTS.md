@@ -84,7 +84,7 @@
 - Vorjahresstände und ungeprüfte Regeln für neue Jahre sichtbar kennzeichnen. Alte Buchungen nicht mit neuen Regeln umdeuten. Jahreswechselverfahren: `docs/euer-jahreswechsel.md`; Vergleich 2025/2026: `docs/euer-aenderungsprotokoll-2026.md`.
 - Implementiert für 2025/2026: geprüfte Berufs-/Nebentätigkeits- und Kindertagespflegepauschalen sowie Tages-/Arbeitszimmerpauschalen unter ausdrücklichen Voraussetzungen. `EuerExpensePolicy` speichert die Jahreswahl. Pauschalen dürfen tatsächliche Kosten nicht doppelt abziehen oder Originalbuchungen verändern. Umfang und Grenzen: `docs/euer-pauschalen.md`.
 - Noch nicht vollständig automatisiert: Land-/Forstwirtschaftspauschalen, gemischte Tätigkeiten und betriebsübergreifende Aufteilungen, abweichende Wirtschaftsjahre, Betriebsaufgabe/-übertragung und Mitunternehmer-Sonderfälle. Dokumentierbare Angaben und Prüfhinweise ersetzen diese Berechnungen nicht.
-- KI-Unterstützung wurde auf später verschoben. Aktuell arbeitet die Ausgabenhilfe regelbasiert. Keine externen KI-Dienste, Schlüsselverwaltung oder Berufspflichtauswahl ohne neuen Auftrag einführen.
+- Der KI-Rechnungsassistent in der lokalen Rechnungsübersicht bereitet mit Ollama bearbeitbare Entwürfe vor. Festschreiben bleibt im Rechnungsformular. Einrichtung und Datenfluss: `docs/rechnungsassistent.md`. Die Ausgabenhilfe arbeitet weiterhin regelbasiert.
 
 ## Tests und Qualität
 - Passende Modell-/Service-/Controller-Tests für Fachregeln und Regressionen ergänzen. Bei Geldberechnungen insbesondere Rundung, Grenzwerte, Jahresbezug, Doppelzählung und Workspace-Isolation prüfen.

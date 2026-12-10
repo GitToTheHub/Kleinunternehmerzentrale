@@ -1,0 +1,33 @@
+<main>
+  <h1>KI-Rechnungsassistent</h1>
+  <% if InvoiceAssistant.configured? %>
+    <p>Beschreibe, für wen die Rechnung ist und wann du die Leistungen erbracht hast. Nenne für jede Position den Einzelpreis in Euro.</p>
+
+    <% if @assistant_message %>
+      <p class="form-errors" role="alert"><%= @assistant_message %></p>
+    <% end %>
+
+    <%= form_with url: invoice_assistant_path do |form| %>
+      <%= form.hidden_field :request_token, value: @request_token %>
+      <p class="field">
+        <%= form.label :customer_id, "Gespeicherter Kunde (optional)" %>
+        <%= form.collection_select :customer_id, @customers, :id, ->(customer) { [customer.name, customer.city.presence].compact.join(" · ") },
+          selected: @customer_id, include_blank: "Kundennamen in der Beschreibung angeben" %>
+      </p>
+      <p class="field">
+        <%= form.label :invoice_prompt, "Was soll auf die Rechnung?" %>
+        <%= form.text_area :invoice_prompt, value: @invoice_prompt, rows: 5, required: true,
+          maxlength: InvoiceAssistant::MAX_PROMPT_LENGTH, aria: { describedby: "invoice-assistant-example" } %>
+        <small id="invoice-assistant-example">Beispiel: Für Musterfirma, heute geleisteter IT-Support, pauschal 100 Euro.</small>
+      </p>
+      <div class="invoice-actions">
+        <%= form.button button_label("Entwurf vorbereiten", icon: :document), class: "button button--primary",
+          data: { turbo_submits_with: "Entwurf wird vorbereitet …" } %>
+        <%= link_to button_label("Zurück zu den Rechnungen", icon: :back), invoices_path, class: "button button--secondary" %>
+      </div>
+    <% end %>
+  <% else %>
+    <p>Der Assistent benötigt ein lokales Ollama-Modell. Starte Ollama und setze beim Rails-Start die Umgebungsvariable <code>INVOICE_ASSISTANT_MODEL</code> auf den Namen eines installierten Modells.</p>
+    <%= link_to button_label("Zurück zu den Rechnungen", icon: :back), invoices_path, class: "button button--secondary" %>
+  <% end %>
+</main>

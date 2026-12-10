@@ -51,6 +51,7 @@ Rails.application.routes.draw do
     get :next_number, path: "naechste-nummer", on: :collection
     post :accept, path: "als-auftrag-uebernehmen", on: :member
   end
+  resource :invoice_assistant, controller: "invoice_assistant", path: "rechnungsassistent", only: %i[show create]
   resources :invoices, path: "rechnungen", path_names: { new: "neu" }, only: %i[index new create show] do
     get :xrechnung, on: :member
     post :cancel, path: "stornieren", on: :member
