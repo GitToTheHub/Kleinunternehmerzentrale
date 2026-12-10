@@ -75,12 +75,6 @@ de:
 
     service_date_texts:
       regular:
-        from: "Leistungsdatum / Leistung von"
-        to: "Leistung bis (optional)"
-        from_hint: "Tag der Leistung. Für einen Zeitraum trägst du hier den ersten Tag ein."
-        to_hint: "Für einen Zeitraum trägst du hier den letzten Tag ein. Bei einem einzelnen Termin bleibt das Feld leer."
+        label: "Leistungsdatum oder Zeitraum"
       advance:
-        from: "Voraussichtliche Leistung am / von"
-        to: "Voraussichtlich bis (optional)"
-        from_hint: "Geplanter Tag oder Beginn des geplanten Leistungszeitraums."
-        to_hint: "Für einen geplanten Zeitraum: voraussichtlicher letzter Tag der Leistung. Bei einem einzelnen Termin bleibt das Feld leer."
+        label: "Voraussichtliches Leistungsdatum oder Zeitraum"

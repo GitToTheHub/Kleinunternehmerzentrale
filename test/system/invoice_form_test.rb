@@ -22,8 +22,7 @@ class InvoiceFormTest < ApplicationSystemTestCase
 
   test "Leistungszeitraum ist in der Rechnungsuebersicht auch mobil sichtbar" do
     fill_invoice
-    fill_in "invoice_service_on_display", with: "01.10.2026"
-    fill_in "invoice_service_until_on_display", with: "31.10.2026"
+    fill_in "invoice_service_on_display", with: "01.10.2026 – 31.10.2026"
     click_button "Festschreiben"
     assert_current_path %r{\A/rechnungen/\d+\z}
     visit invoices_path
@@ -153,26 +152,24 @@ class InvoiceFormTest < ApplicationSystemTestCase
     choose "Anzahlungsrechnung"
     assert_selector "[data-billing-kind-target=issuedOnHint]", text: "Trage den Tag ein, an dem du die Anzahlungsrechnung ausstellst. Die Leistung kann später erfolgen."
     assert_selector "#billing-kind-cards .booking-type-option", text: "Dein Kunde zahlt einen Teil im Voraus"
-    assert_field "Voraussichtliche Leistung am / von"
-    assert_field "Voraussichtlich bis (optional)"
+    assert_field "Voraussichtliches Leistungsdatum oder Zeitraum"
     assert_no_selector "#billing-kind-help"
     choose "invoice_billing_kind_regular"
     assert_selector "[data-billing-kind-target=issuedOnHint]", text: "Trage den Tag ein, an dem du die Rechnung ausstellst. Das Leistungsdatum gibst du separat an."
     assert_no_text "Weitere Abschlagsrechnungen und die Schlussrechnung zu diesem Auftrag"
     assert_no_text "Teil- und Schlussrechnungen unterstützt die App"
-    assert_field "Leistungsdatum / Leistung von"
-    assert_field "Leistung bis (optional)"
+    assert_field "Leistungsdatum oder Zeitraum"
     choose "Anzahlungsrechnung"
     assert_selector "#billing-kind-cards .booking-type-option", count: 3
     assert_checked_field "Anzahlungsrechnung"
     choose "Abschlagsrechnung"
     assert_selector "[data-billing-kind-target=issuedOnHint]", text: "Trage den Tag ein, an dem du die Abschlagsrechnung ausstellst. Der Auftrag muss noch nicht abgeschlossen sein."
-    assert_field "Leistungsdatum / Leistung von"
+    assert_field "Leistungsdatum oder Zeitraum"
     assert_selector "#billing-kind-cards .booking-type-option", count: 3
     choose "Anzahlungsrechnung"
     assert_checked_field "Anzahlungsrechnung"
     assert_no_button "Rechnungsart ändern"
-    assert_field "Voraussichtliche Leistung am / von"
+    assert_field "Voraussichtliches Leistungsdatum oder Zeitraum"
     assert_no_selector "[data-billing-kind-target=staged]"
     page.execute_script("arguments[0].scrollIntoView({behavior: 'instant'})", find("#billing-kind-cards"))
     page.save_screenshot(Rails.root.join("tmp/screenshots/billing-kind-desktop.png"))
@@ -182,8 +179,7 @@ class InvoiceFormTest < ApplicationSystemTestCase
     page.execute_script("const field = document.querySelector('[name=\"invoice[order_based]\"]'); field.value = '0'; field.dispatchEvent(new Event('change', {bubbles: true}))")
     fill_in line_id("unit_price"), with: "300"
     select "Andere Zahlungsart", from: "Zahlungsart"
-    fill_in "invoice_service_on_display", with: "01.11.2026"
-    fill_in "invoice_service_until_on_display", with: "30.11.2026"
+    fill_in "invoice_service_on_display", with: "01.11.2026 – 30.11.2026"
     click_button "Festschreiben"
     assert_selector ".print-invoice__title .eyebrow", text: "Anzahlungsrechnung", visible: :all
     assert_selector ".print-invoice .invoice-meta", text: "Voraussichtlicher Leistungszeitraum", visible: :all
@@ -1035,7 +1031,7 @@ class InvoiceFormTest < ApplicationSystemTestCase
 
   setup do
     visit new_invoice_path
-    assert_selector ".date-picker--enhanced", count: 6, visible: :all
+    assert_selector ".date-picker--enhanced", count: 5, visible: :all
     assert_no_selector "input[name='invoice[tax_mode]']"
     assert_no_selector "select[name$='[tax_rate]']"
     # Address suggestions are an external service; these scenarios exercise manual entry.
@@ -1579,57 +1575,46 @@ class InvoiceFormTest < ApplicationSystemTestCase
     assert_equal 0, InvoiceDraft.active.count
   end
 
-  test "Heute ist beim Bis-Datum nur innerhalb des erlaubten Zeitraums waehlbar" do
-    fill_in "invoice_service_on_display", with: Date.current.strftime("%d.%m.%Y")
-    find("#invoice_service_until_on_display").click
-    within "#service_until_on-calendar" do
-      assert_button "Heute", disabled: true
+  test "Kalender übernimmt einen einzelnen Leistungstag und löscht das vorige Ende" do
+    fill_in "invoice_service_on_display", with: "01.11.2026 – 30.11.2026"
+    field = find("#invoice_service_on_display")
+    field.click
+    within "#service_on-calendar" do
+      assert_selector "button[data-date='2026-11-01'][aria-pressed=true]"
+      assert_selector "button[data-date='2026-11-15'].date-picker__in-range"
+      assert_selector "button[data-date='2026-11-30'][aria-pressed=true]"
+      find("button[data-date='2026-11-12']").click
+      click_button "Tag übernehmen"
     end
-    find("#invoice_service_until_on_display").send_keys(:escape)
-    fill_in "invoice_service_on_display", with: Date.yesterday.strftime("%d.%m.%Y")
-    find("#invoice_service_until_on_display").click
-    within "#service_until_on-calendar" do
-      assert_button "Heute", disabled: false
-      click_button "Heute"
-    end
-    assert_field "invoice_service_until_on_display", with: Date.current.strftime("%d.%m.%Y")
+    assert_field "invoice_service_on_display", with: "12.11.2026"
+    assert_equal "", find("#invoice_service_until_on", visible: :all).value
   end
 
-  test "Bis Kalender beginnt passend zum Leistungsbeginn und behaelt ein gewaehltes Ende" do
+  test "Kalender übernimmt zwei Tage und Escape verwirft eine begonnene Auswahl" do
     fill_in "invoice_service_on_display", with: "01.11.2026"
-    ending = find("#invoice_service_until_on_display")
-    ending.click
-    within "#service_until_on-calendar" do
-      assert_selector ".date-picker__header strong", text: "November 2026"
-      assert_selector "button[data-date='2026-11-01']:disabled"
-      assert_selector "button[data-date='2026-11-02']:enabled"
+    field = find("#invoice_service_on_display")
+    field.send_keys([ :alt, :arrow_down ])
+    assert_equal "2026-11-01", page.evaluate_script("document.activeElement.dataset.date")
+    within "#service_on-calendar" do
+      find("button[data-date='2026-11-05']").click
+      assert_button "Tag übernehmen"
+      find("button[data-date='2026-11-05']").send_keys(:tab)
+      assert_selector "button[data-date='2026-11-06'].date-picker__range-end-preview:focus"
+      find("button[data-date='2026-11-02']").hover
+      assert_selector "button[data-date='2026-11-02'].date-picker__range-end-preview[aria-pressed=false]"
+      assert_selector "button[data-date='2026-11-03'].date-picker__in-range"
+      find("button[data-date='2026-11-09']").hover
+      assert_no_selector "button[data-date='2026-11-03'].date-picker__in-range"
+      assert_selector "button[data-date='2026-11-07'].date-picker__in-range"
+      assert_selector "button[data-date='2026-11-09'].date-picker__range-end-preview[aria-pressed=false]"
+      assert_equal "", page.evaluate_script("document.getElementById('invoice_service_until_on').value")
+      find("button[data-date='2026-11-09']").click
     end
-    ending.send_keys(:escape)
-    ending.send_keys([ :alt, :arrow_down ])
-    assert_equal "2026-11-02", page.evaluate_script("document.activeElement.dataset.date")
-    find("#service_until_on-calendar button[data-date='2026-11-30']").click
-    assert_field "invoice_service_until_on_display", with: "30.11.2026"
-    ending.click
-    assert_selector "#service_until_on-calendar .date-picker__header strong", text: "November 2026"
-    assert_selector "#service_until_on-calendar button[data-date='2026-11-30'][aria-pressed=true]"
-  end
-
-  test "Tippen oeffnet den Kalender und erlaubt die Vervollstaendigung per Auswahl" do
-    [ 1400, 390 ].each do |width|
-      resize_browser(width, 900)
-      fill_invoice
-      field = find("#invoice_service_until_on_display")
-      field.send_keys(:tab)
-      field.send_keys([ :shift, :tab ])
-      field.send_keys("1")
-      assert_selector "#service_until_on-calendar"
-      assert_equal field[:id], page.evaluate_script("document.activeElement.id")
-      within "#service_until_on-calendar" do
-        find("button[data-date]:not(:disabled)", match: :first).click
-      end
-      assert_match(/\A\d{2}\.\d{2}\.\d{4}\z/, field.value)
-      assert_no_selector "#service_until_on-calendar"
-    end
+    assert_field "invoice_service_on_display", with: "05.11.2026 – 09.11.2026"
+    field.click
+    find("#service_on-calendar button[data-date='2026-11-13']").click
+    field.send_keys(:escape)
+    assert_field "invoice_service_on_display", with: "05.11.2026 – 09.11.2026"
   end
 
   test "Eingegebener Tag wird im angezeigten Monat markiert ohne ein Datum zu speichern" do
@@ -1673,18 +1658,14 @@ class InvoiceFormTest < ApplicationSystemTestCase
     click_button "Festschreiben"
     assert_includes page.evaluate_script("document.activeElement.validationMessage"), "gültiges Datum"
     fill_in "invoice_payment_due_on_display", with: ""
-    assert_field "invoice_service_until_on_display"
-    assert_equal false, find("#invoice_service_until_on_display").evaluate_script("this.required")
-    fill_in "invoice_service_on_display", with: "01.10.2026"
-    fill_in "invoice_service_until_on_display", with: "30.09.2026"
+    fill_in "invoice_service_on_display", with: "01.10.2026 – 30.09.2026"
     click_button "Festschreiben"
-    assert_equal "invoice_service_until_on_display", page.evaluate_script("document.activeElement.id")
-    assert_includes page.evaluate_script("document.activeElement.validationMessage"), "nach dem Von-Datum"
-    fill_in "invoice_service_until_on_display", with: "01.10.2026"
+    assert_equal "invoice_service_on_display", page.evaluate_script("document.activeElement.id")
+    assert_includes page.evaluate_script("document.activeElement.validationMessage"), "Ende muss nach dem Beginn liegen"
+    fill_in "invoice_service_on_display", with: "01.10.2026 – 01.10.2026"
     click_button "Festschreiben"
-    assert_equal "invoice_service_until_on_display", page.evaluate_script("document.activeElement.id")
-    assert_includes page.evaluate_script("document.activeElement.validationMessage"), "Für einen einzelnen Tag lass es leer."
-    fill_in "invoice_service_until_on_display", with: "05.10.2026"
+    assert_equal "invoice_service_on_display", page.evaluate_script("document.activeElement.id")
+    fill_in "invoice_service_on_display", with: "01.10.2026 bis 05.10.2026"
     click_button "Festschreiben"
     assert_current_path %r{\A/rechnungen/\d+\z}
     invoice = Invoice.order(:id).last
@@ -1891,8 +1872,8 @@ class InvoiceFormTest < ApplicationSystemTestCase
 
   test "geleertes Leistungsende erlaubt ein einzelnes Leistungsdatum" do
     fill_invoice
-    fill_in "invoice_service_until_on_display", with: "31.02.2026"
-    fill_in "invoice_service_until_on_display", with: ""
+    fill_in "invoice_service_on_display", with: "01.02.2026 – 31.02.2026"
+    fill_in "invoice_service_on_display", with: "01.02.2026"
     click_button "Festschreiben"
     assert_current_path %r{\A/rechnungen/\d+\z}
     assert_nil Invoice.order(:id).last.service_until_on
@@ -2065,6 +2046,45 @@ class InvoiceFormTest < ApplicationSystemTestCase
     JS
   end
 
+  test "Touch trennt Texteingabe und Kalender und stellt den Kalenderfokus wieder her" do
+    resize_browser(390, 844)
+    page.driver.browser.execute_cdp("Emulation.setTouchEmulationEnabled", enabled: true)
+    field = find("#invoice_service_on_display")
+    trigger = find("#invoice_service_on_calendar_button")
+
+    field.click
+    field.fill_in with: "24.11.2026"
+    assert_no_selector "#service_on-calendar"
+    assert_equal field[:id], page.evaluate_script("document.activeElement.id")
+
+    trigger.click
+    assert_selector "#service_on-calendar"
+    assert_equal trigger[:id], page.evaluate_script("document.activeElement.id")
+    trigger.send_keys(:arrow_down)
+    assert_equal "2026-11-24", page.evaluate_script("document.activeElement.dataset.date")
+    page.send_keys(:escape)
+    assert_no_selector "#service_on-calendar"
+    assert_equal trigger[:id], page.evaluate_script("document.activeElement.id")
+
+    trigger.click
+    within "#service_on-calendar" do
+      find("button[data-date='2026-11-24']").click
+      find("button[data-date='2026-11-26']").click
+    end
+    assert_no_selector "#service_on-calendar"
+    assert_field field[:id], with: "24.11.2026 – 26.11.2026"
+    assert_equal trigger[:id], page.evaluate_script("document.activeElement.id")
+    field.click
+    assert_no_selector "#service_on-calendar"
+    scroll_before = page.evaluate_script("window.scrollY")
+    page.execute_script("window.visualViewport.dispatchEvent(new Event('resize'))")
+    assert_equal scroll_before, page.evaluate_script("window.scrollY")
+    field.send_keys(:tab)
+    assert_equal "invoice_payment_method", page.evaluate_script("document.activeElement.id")
+  ensure
+    page.driver.browser.execute_cdp("Emulation.setTouchEmulationEnabled", enabled: false)
+  end
+
   test "dunkles mobiles Formular und Kalender bleiben bedienbar" do
     page.driver.browser.execute_cdp("Emulation.setEmulatedMedia", features: [ { name: "prefers-color-scheme", value: "dark" } ])
     resize_browser(390, 844)
@@ -2075,7 +2095,7 @@ class InvoiceFormTest < ApplicationSystemTestCase
       find("#invoice_issued_on_display").click
       assert_selector "[role=dialog]"
       assert_no_selector ".date-picker__icon", visible: :all
-      assert_no_selector "button[aria-label='Kalender öffnen']", visible: :all
+      assert_selector "button.date-picker__trigger[tabindex='-1'][aria-expanded='true']"
       click_button "Heute"
     end
     assert_no_horizontal_overflow

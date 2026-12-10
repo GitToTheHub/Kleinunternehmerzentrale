@@ -6,7 +6,7 @@ import assert from "node:assert/strict"
 const source = readFileSync(new URL("../../app/javascript/controllers/date_picker_controller.js", import.meta.url), "utf8")
 const fields = {}
 let footer = null
-const viewportWindow = { innerWidth: 1024, innerHeight: 800, matchMedia: () => ({ matches: false }), scrollBy() {} }
+const viewportWindow = { innerWidth: 1024, innerHeight: 800, scrollY: 0, matchMedia: () => ({ matches: false }), scrollTo() {} }
 const Picker = runInNewContext(source.replace(/^import .*\n/, "").replace("export default class", "globalThis.Picker = class") + "\nPicker", {
   Controller: class {}, Date, Event, window: viewportWindow,
   document: { querySelector: () => footer, getElementById: id => fields[id], createElement: (tagName) => ({ tagName, attributes: {}, setAttribute(name, value) { this.attributes[name] = value }, addEventListener() {} }) },
@@ -14,6 +14,8 @@ const Picker = runInNewContext(source.replace(/^import .*\n/, "").replace("expor
 
 function picker(value) {
   const controller = new Picker()
+  controller.touchPointer = { matches: false }
+  controller.triggerTarget = { setAttribute(name, value) { this[name] = value } }
   controller.inputTarget = { type: "hidden", value, events: [], dispatchEvent(event) { this.events.push(event.type) } }
   controller.textInput = { setAttribute(name, value) { this[name] = value }, type: "text", value: "", setCustomValidity(message) { this.validationMessage = message }, focus() { this.focused = true } }
   controller.textInput.getBoundingClientRect = () => ({ top: 100, bottom: 144, left: 100 })
@@ -83,7 +85,7 @@ test("required and disabled states transfer to the editable input", () => {
   controller.syncConstraints()
   assert.equal(controller.textInput.required, false)
   assert.equal(controller.textInput.disabled, true)
-  assert.equal(controller.textInput.disabled, true)
+  assert.equal(controller.triggerTarget.disabled, true)
 })
 
 test("payment deadline is validated against changed invoice dates and can be corrected", () => {
@@ -117,7 +119,7 @@ test("opening a low field scrolls the page and keeps the calendar below it", () 
   const controller = picker("2026-10-11")
   footer = { getBoundingClientRect: () => ({ top: 700, bottom: 800 }) }
   let scrolled = 0
-  viewportWindow.scrollBy = ({ top, behavior }) => { assert.equal(behavior, "smooth"); scrolled += top }
+  viewportWindow.scrollTo = ({ top, behavior }) => { assert.equal(behavior, "smooth"); scrolled += top }
   controller.textInput.getBoundingClientRect = () => ({ top: 620 - scrolled, bottom: 664 - scrolled, left: 100 })
   controller.open()
   assert.equal(scrolled, 330)
@@ -130,7 +132,7 @@ test("small viewports keep the field visible without limiting calendar height", 
   viewportWindow.innerWidth = 400
   viewportWindow.innerHeight = 300
   let scrolled = 0
-  viewportWindow.scrollBy = ({ top, behavior }) => { assert.equal(behavior, "smooth"); scrolled += top }
+  viewportWindow.scrollTo = ({ top, behavior }) => { assert.equal(behavior, "smooth"); scrolled += top }
   controller.textInput.getBoundingClientRect = () => ({ top: 150 - scrolled, bottom: 194 - scrolled, left: 300 })
   controller.open()
   assert.equal(scrolled, 142)
@@ -138,7 +140,7 @@ test("small viewports keep the field visible without limiting calendar height", 
   assert.equal(controller.calendarTarget.style.left, "-268px")
   viewportWindow.innerWidth = 1024
   viewportWindow.innerHeight = 800
-  viewportWindow.scrollBy = () => {}
+  viewportWindow.scrollTo = () => {}
 })
 
 
@@ -146,12 +148,12 @@ test("automatic scrolling respects reduced motion", () => {
   const controller = picker("2026-10-11")
   viewportWindow.matchMedia = () => ({ matches: true })
   let behavior
-  viewportWindow.scrollBy = options => { behavior = options.behavior }
+  viewportWindow.scrollTo = options => { behavior = options.behavior }
   controller.textInput.getBoundingClientRect = () => ({ top: 620, bottom: 664, left: 100 })
   controller.open()
   assert.equal(behavior, "instant")
   viewportWindow.matchMedia = () => ({ matches: false })
-  viewportWindow.scrollBy = () => {}
+  viewportWindow.scrollTo = () => {}
 })
 
 

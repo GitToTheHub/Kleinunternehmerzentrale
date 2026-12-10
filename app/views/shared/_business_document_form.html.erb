@@ -271,20 +271,12 @@
           <%= tag.small issued_on_hints.fetch(@invoice.billing_kind.to_s.to_sym, issued_on_hints.fetch(:regular)), data: { billing_kind_target: "issuedOnHint", hints: issued_on_hints.to_json } %>
         </div>
         <div class="field field--wide">
-          <div class="form-grid">
-            <% service_date_texts = t("invoices.service_date_texts") %>
-            <% service_texts = service_date_texts.fetch(@invoice.billing_kind == "advance" ? :advance : :regular) %>
-            <div class="field">
-              <%= invoice_field_label(form, :service_on, service_texts.fetch(:from), data: { billing_kind_target: "serviceLabel", texts: service_date_texts.to_json }) %>
-              <%= render "shared/date_picker", form: form, attribute: :service_on, required: true %>
-              <small data-billing-kind-target="serviceHint"><%= service_texts.fetch(:from_hint) %></small>
-            </div>
-            <div class="field">
-              <%= invoice_field_label(form, :service_until_on, service_texts.fetch(:to), data: { billing_kind_target: "serviceEndLabel" }) %>
-              <%= render "shared/date_picker", form: form, attribute: :service_until_on, min_exclusive: true, min_date_field: "invoice_service_on", min_error: "Das Bis-Datum muss nach dem Von-Datum liegen. Für einen einzelnen Tag lass es leer." %>
-              <small data-billing-kind-target="serviceEndHint"><%= service_texts.fetch(:to_hint) %></small>
-            </div>
-          </div>
+          <% service_date_texts = t("invoices.service_date_texts") %>
+          <% service_texts = service_date_texts.fetch(@invoice.billing_kind == "advance" ? :advance : :regular) %>
+          <%= invoice_field_label(form, :service_on, service_texts.fetch(:label), data: { billing_kind_target: "serviceLabel", texts: service_date_texts.to_json }) %>
+          <%= render "shared/date_picker", form: form, attribute: :service_on, end_attribute: :service_until_on,
+            required: true, described_by: "invoice-service-date-hint" %>
+          <small id="invoice-service-date-hint">Wähle einen Tag oder Beginn und Ende des Zeitraums.</small>
         </div>
         <div class="field">
           <%= invoice_field_label(form, :payment_method, "Zahlungsart") %>

@@ -1,7 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
-  static targets = ["heading", "description", "kind", "serviceLabel", "serviceEndLabel", "serviceHint", "serviceEndHint", "issuedOnHint"]
+  static targets = ["heading", "description", "kind", "serviceLabel", "issuedOnHint"]
 
   connect() {
     this.issuedOnHints = JSON.parse(this.issuedOnHintTarget.dataset.hints)
@@ -22,9 +22,6 @@ export default class extends Controller {
     }
     this.issuedOnHintTarget.textContent = this.issuedOnHints[kind] || this.issuedOnHints.regular
     const serviceTexts = this.serviceDateTexts[kind === "advance" ? "advance" : "regular"]
-    this.serviceLabelTarget.textContent = serviceTexts.from
-    this.serviceEndLabelTarget.textContent = serviceTexts.to
-    this.serviceHintTarget.textContent = serviceTexts.from_hint
-    this.serviceEndHintTarget.textContent = serviceTexts.to_hint
+    this.serviceLabelTarget.textContent = serviceTexts.label
   }
 }

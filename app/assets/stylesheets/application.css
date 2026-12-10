@@ -504,6 +504,10 @@ input.button--secondary, button.button--secondary {
 
 .date-picker { position: relative; }
 .date-picker--enhanced input::-webkit-calendar-picker-indicator { display: none; }
+.date-picker--enhanced input[type="text"] { padding-inline-end: 48px; }
+.date-picker__trigger { position: absolute; inset: 0 0 auto auto; width: 44px; height: 100%; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--green); cursor: pointer; }
+.date-picker__trigger:not([hidden]) { display: grid; place-items: center; }
+.date-picker__trigger:disabled { opacity: .35; cursor: default; }
 .field-label { display: flex; align-items: center; gap: 7px; }
 .field-label__icon { flex: 0 0 18px; color: var(--green); vertical-align: middle; }
 .date-picker__calendar { position: absolute; top: calc(100% + 8px); left: 0; z-index: 40; box-sizing: border-box; width: min(360px, calc(100vw - 48px)); padding: 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); box-shadow: 0 12px 32px rgba(20, 40, 32, .18); }
@@ -515,11 +519,15 @@ input.button--secondary, button.button--secondary {
 .date-picker__days button { padding: 0; }
 .date-picker__days button[aria-current="date"] { box-shadow: inset 0 0 0 1px var(--green); }
 .date-picker__calendar button:hover { background: var(--mint); }
+.date-picker__days button.date-picker__in-range { background: var(--mint); }
+.date-picker__days button.date-picker__range-end-preview { background: var(--mint); box-shadow: inset 0 0 0 2px var(--green); }
 .date-picker__days button[aria-pressed="true"] { background: var(--green); color: var(--on-accent); font-weight: 700; }
 .date-picker__calendar button:disabled { opacity: .35; cursor: default; }
 .date-picker button:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
 .date-picker__footer { display: flex; justify-content: space-between; gap: 8px; margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--line); }
 .date-picker__footer button { padding: 0 12px; color: var(--green); font-weight: 650; }
+.date-picker__range-hint { margin: 8px 0 0; font-size: .85rem; color: var(--muted); }
+.date-picker__footer:has([data-date-picker-target="applyDay"]:not([hidden])) { flex-wrap: wrap; }
 
 .rich-text { border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
 .rich-text:focus-within { border-color: var(--green, #2f6f4f); outline: 2px solid var(--focus-ring); outline-offset: 1px; }
