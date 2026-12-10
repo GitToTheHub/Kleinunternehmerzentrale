@@ -3,6 +3,21 @@ require "selenium-webdriver"
 
 Selenium::WebDriver.logger.level = :warn
 
+# Chrome 158 lehnt Capybaras Storage-Reset mit origin: "*" ab.
+# In diesem Fall den Browser beenden: Die nächste Sitzung startet ohne alte Daten.
+module ChromeResetCompatibility
+  def reset!
+    super
+  rescue Selenium::WebDriver::Error::InvalidArgumentError => error
+    raise unless error.message.include?("* is not a valid URL")
+
+    quit
+    options.delete(:http_client)
+  end
+end
+
+Capybara::Selenium::Driver::ChromeDriver.prepend(ChromeResetCompatibility)
+
 class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   selenium_options = {}
   if ENV["SELENIUM_REMOTE_URL"].present?

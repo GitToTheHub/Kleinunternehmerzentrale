@@ -89,6 +89,7 @@ class EuerBookkeepingTest < ApplicationSystemTestCase
     assert_text "zusätzlich als Privatentnahme"
     assert_no_text "automatisch zu deinen Einlagen"
 
+    find_button("Buchungsart ändern").evaluate_script("this.scrollIntoView({block: 'center', behavior: 'instant'})")
     click_button "Buchungsart ändern"
     assert_selector "[data-euer-entry-target=kindChoices]:not([hidden])"
     choose "bookkeeping_entry_kind_expense"
