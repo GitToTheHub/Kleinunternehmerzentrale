@@ -501,7 +501,7 @@ class InvoiceFormTest < ApplicationSystemTestCase
     fill_in "Anzeigetext", with: ""
     fill_in "Linkadresse", with: "example.de"
     find_field("Anzeigetext").send_keys(:enter)
-    assert_selector "trix-editor a[href='https://example.de']", exact_text: "https://example.de"
+    assert_selector "trix-editor a[href='https://example.de']:not([tabindex])", exact_text: "https://example.de"
     assert_equal "https://example.de", editor.text
   end
 

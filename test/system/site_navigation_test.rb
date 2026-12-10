@@ -1,6 +1,37 @@
 require "application_system_test_case"
 
 class SiteNavigationTest < ApplicationSystemTestCase
+  test "Tastaturreihenfolge gilt appweit und berücksichtigt nachgeladene Elemente" do
+    visit new_invoice_path
+    assert_selector ".site-nav a[href='#{invoices_path}'][tabindex='0']", visible: :all
+    assert_selector "#invoice_issued_on_display[tabindex='0']"
+    assert_selector "#invoice_issued_on_calendar_button[tabindex='-1']"
+    assert_selector ".invoice-seller-details > summary[tabindex='0']"
+
+    page.execute_script <<~JS
+      document.querySelector("main").insertAdjacentHTML("afterbegin",
+        '<a id="late-link" href="#invoice-step-seller">Zum Absender</a>' +
+        '<button type="button" id="late-button">Öffnen</button>' +
+        '<label>Notiz <textarea id="late-text"></textarea></label>' +
+        '<button type="button" id="skip-button" tabindex="-1">Intern</button>');
+    JS
+    assert_selector "#late-link[tabindex='0']"
+    assert_selector "#late-button[tabindex='0']"
+    assert_selector "#late-text[tabindex='0']"
+    assert_selector "#skip-button[tabindex='-1']"
+    find("#late-link").send_keys(:tab)
+    assert_selector "#late-button:focus-visible"
+    find("#late-button").send_keys(:tab)
+    assert_selector "#late-text:focus-visible"
+    find("#late-text").send_keys([ :shift, :tab ])
+    assert_selector "#late-button:focus-visible"
+
+    page.execute_script("document.getElementById('late-link').removeAttribute('href')")
+    assert_selector "#late-link:not([tabindex])"
+    page.execute_script("document.getElementById('late-link').setAttribute('href', '#invoice-step-seller')")
+    assert_selector "#late-link[tabindex='0']"
+  end
+
   test "Desktopnavigation bleibt ausgerichtet und Rechnungen stehen vor Angeboten" do
     workspace = Workspace.create!(email: "navigation@example.test", password: "Navigation12345!", email_confirmed_at: Time.current)
     visit new_session_path

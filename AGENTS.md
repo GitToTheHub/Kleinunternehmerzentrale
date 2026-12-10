@@ -17,6 +17,7 @@
 - Auswahlkarten zeigen keine sichtbaren Radiokreise; Auswahl, Hover und Tastaturfokus werden an der ganzen Karte dargestellt. Native Radio-Semantik für Tastatur und Screenreader erhalten.
 - Beschriftete Aktionsbuttons nutzen `button_label` mit passendem dekorativem Icon; sichtbare Texte und zugängliche Namen erhalten. Reine Symboltasten und Auswahlwerte brauchen kein zusätzliches Icon.
 - Nutze vorhandene CSS-Komponenten, Icons und Stimulus-Muster für ein einheitliches, responsives und tastaturbedienbares Layout, einschließlich Checkboxen, Radios, Fokuszuständen und Dialogen.
+- Die appweite Tastaturnavigation nimmt native Bedienelemente auch in Safari in die Tab-Reihenfolge auf. Eigene Tabindizes von Komponenten bleiben maßgeblich.
 
 ## Technik und Architektur
 - Rails 8.1 (oder neuer), Ruby gemäß `.tool-versions` (oder neuer), SQLite, ERB, Propshaft, Hotwire/Turbo und Stimulus über Importmap. Kein zusätzlicher Frontend-Build ist erforderlich.
