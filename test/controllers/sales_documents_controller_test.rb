@@ -204,6 +204,33 @@ class SalesDocumentsControllerTest < ActionDispatch::IntegrationTest
     assert_select "#invoice_#{Invoice.last.id} .invoice-list__order-payment", text: "Gesamtauftrag vollständig bezahlt: 800,00 €."
   end
 
+  test "vollstaendig angezahlte Auftraege bieten nur die Schlussrechnung und nach Storno wieder Teilrechnungen an" do
+    attrs = scope_params.merge("order_based" => "1", "billing_kind" => "advance", "allocation_mode" => "percent", "allocation_percent" => "50", "paid" => "1", "received_on" => Date.current)
+    post invoices_url, params: { invoice: attrs }
+    assert_response :redirect
+    first = Invoice.last
+    order = first.sales_document
+    assert order.partial_billing_available?
+    post invoices_url, params: { invoice: attrs.merge("sales_document_id" => order.id, "customer_id" => first.customer_id, "customer_update_mode" => "invoice_only") }
+    assert_response :redirect
+    second = Invoice.last
+    assert_not order.partial_billing_available?
+    [ sales_document_url(order), invoice_url(first), invoice_url(second) ].each do |path|
+      get path
+      assert_response :success
+      assert_select "a", text: "Weitere Anzahlung erstellen", count: 0
+      assert_select "a", text: "Abschlagsrechnung erstellen", count: 0
+      assert_select "a", text: "Schlussrechnung erstellen", count: 1
+    end
+    second.build_cancellation.save!
+    assert order.partial_billing_available?
+    [ sales_document_url(order), invoice_url(first) ].each do |path|
+      get path
+      assert_select "a", text: "Weitere Anzahlung erstellen", count: 1
+      assert_select "a", text: "Abschlagsrechnung erstellen", count: 1
+    end
+  end
+
   test "server berechnet Anzahlung und Rest und verhindert doppelte Vollabrechnung" do
     attrs = scope_params.merge("order_based" => "1", "billing_kind" => "advance", "allocation_mode" => "percent", "allocation_percent" => "50", "paid" => "1", "received_on" => Date.current)
     post invoices_url, params: { invoice: attrs }

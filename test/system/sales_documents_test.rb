@@ -1,6 +1,51 @@
 require "application_system_test_case"
 
 class SalesDocumentsTest < ApplicationSystemTestCase
+  test "vollstaendig angezahlter Auftrag wird ohne Zusatzpositionen abgeschlossen" do
+    visit new_invoice_path
+    fill_parties
+    choose "Anzahlungsrechnung"
+    fill_in "invoice_invoice_lines_attributes_0_description", with: "Ursprünglicher Auftrag"
+    select "Pauschal", from: "invoice_invoice_lines_attributes_0_unit_code"
+    fill_in "invoice_invoice_lines_attributes_0_unit_price", with: "800,00"
+    2.times do |index|
+      click_link "Weitere Anzahlung erstellen" if index.positive?
+      click_button "Festschreiben"
+      assert_current_path %r{\A/rechnungen/\d+\z}
+      within("section[aria-label='Zahlungsstatus']") { click_link "Als bezahlt markieren" }
+      assert_selector "dialog[open]"
+      fill_in "Datum des Zahlungseingangs", with: Date.current.strftime("%d.%m.%Y")
+      click_button "Rechnung als bezahlt markieren"
+      assert_no_selector "dialog[open]"
+      visit invoice_path(Invoice.order(:id).last)
+    end
+    order = Invoice.order(:id).last.sales_document
+    assert_no_link "Weitere Anzahlung erstellen"
+    assert_no_link "Abschlagsrechnung erstellen"
+    visit sales_document_path(order)
+    assert_no_link "Weitere Anzahlung erstellen"
+    assert_no_link "Abschlagsrechnung erstellen"
+    assert_link "Schlussrechnung erstellen"
+    click_link "Schlussrechnung erstellen"
+    page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: 390, height: 844, deviceScaleFactor: 1, mobile: true)
+    assert_no_button "Zusätzliche Leistung hinzufügen"
+    assert_no_text "Zusätzliche Leistungen"
+    click_button "Vorschau"
+    within_frame("invoice-preview-frame") do
+      assert_selector ".invoice-table tbody", text: "Ursprünglicher Auftrag"
+      assert_selector ".invoice-table tfoot", text: "800,00"
+      assert_selector ".invoice-table tfoot", text: /Restbetrag.*0,00/m
+    end
+    click_button "Vorschau schließen"
+    click_button "Festschreiben"
+    assert_current_path %r{\A/rechnungen/\d+\z}
+    final = Invoice.order(:id).last
+    assert_equal order.id, final.sales_document_id
+    assert_equal 800.to_d, final.total
+    assert_equal 800.to_d, final.deducted_total
+    assert_equal 0.to_d, final.payment_total
+  end
+
   test "direkte Anzahlung berechnet die Haelfte und Schlussrechnung zieht die Zahlung ab" do
     visit new_invoice_path
     fill_parties

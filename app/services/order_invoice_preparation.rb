@@ -1,13 +1,20 @@
 # Converts an agreed scope into a payable advance without changing its agreed prices.
 # Called afresh for form, preview and finalization; finalization runs under workspace lock.
 class OrderInvoicePreparation
+  ADDITIONAL_LINES_REMOVED_MESSAGE = "Zusatzpositionen in Schlussrechnungen sind nicht mehr verfügbar. Bitte erfasse zusätzliche Leistungen in einer eigenen Rechnung. Ein vorhandener Entwurf bleibt unverändert gespeichert.".freeze
+
   def initialize(workspace, attributes)
     @workspace = workspace
     @attributes = attributes.to_h.stringify_keys
+    @removed_additional_lines = @attributes.delete("additional_lines_attributes")
   end
 
   def call
     invoice = @workspace.invoices.new(@attributes)
+    if @removed_additional_lines.present?
+      invoice.order_preparation_error = ADDITIONAL_LINES_REMOVED_MESSAGE
+      return invoice
+    end
     document = if invoice.sales_document_id
       @workspace.sales_documents.find(invoice.sales_document_id)
     end

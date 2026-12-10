@@ -363,7 +363,7 @@
     <p class="form-note" data-order-billing-target="scopeHint">Beschreibe jede Leistung oder jeden Artikel als eigene Position mit Menge und Preis.</p>
     <% if @invoice.sales_document_id %>
       <section class="invoice-panel">
-        <p>Vereinbarte Positionen aus <%= link_to @invoice.sales_document.document_number, @invoice.sales_document %>. Änderungen nimmst du am Auftrag vor, solange er noch nicht abgerechnet wurde.</p>
+        <p>Vereinbarte Positionen aus <%= link_to @invoice.sales_document.document_number, @invoice.sales_document %>.</p>
         <%= render "sales_documents/lines" %>
         <p class="invoice-total">Gesamtpreis des Auftrags: <strong data-order-billing-target="total"><%= invoice_money(@invoice.sales_document.total_amount, @invoice) %></strong></p>
         <%= render "invoices/order_billing_calculation", form: form if invoice_mode %>

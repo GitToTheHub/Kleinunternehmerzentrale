@@ -74,6 +74,10 @@ class SalesDocument < ApplicationRecord
 
   def closed? = active_invoices.any? { |invoice| %w[regular final].include?(invoice.billing_kind) }
 
+  def partial_billing_available?
+    !closed? && active_invoices.select(&:partial_invoice?).sum(&:total) < total_amount
+  end
+
   private
 
   def content_valid

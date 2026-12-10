@@ -1,7 +1,7 @@
 class InvoicesController < ApplicationController
   include InvoiceInput
   before_action :set_invoice, only: %i[show xrechnung cancel]
-  before_action :require_small_business_form, only: %i[create preview save_draft]
+  before_action :require_supported_invoice_form, only: %i[create preview save_draft]
 
   SMALL_BUSINESS_ONLY_MESSAGE = "Hier können derzeit nur Rechnungen nach der Kleinunternehmerregelung erstellt und bearbeitet werden. Bereits gespeicherte Rechnungen und Entwürfe mit Regelbesteuerung bleiben unverändert.".freeze
   rate_limit to: 20, within: 10.minutes, only: :lookup_customer_imprint,
@@ -20,6 +20,9 @@ class InvoicesController < ApplicationController
       current_workspace&.invoice_drafts&.active&.find(params[:draft_id]) || raise(ActiveRecord::RecordNotFound)
     else
       InvoiceDraft.new(form_token: SecureRandom.uuid)
+    end
+    if @draft.data&.fetch("additional_lines_attributes", nil).present?
+      return redirect_to invoices_path, alert: OrderInvoicePreparation::ADDITIONAL_LINES_REMOVED_MESSAGE
     end
     @invoice = (current_workspace || Workspace.new).invoices.new(
       { issued_on: Date.current, service_on: Date.current, payment_due_on: Date.current + 14, buyer_country: "DE" }.merge(@profile.invoice_attributes).merge(tax_mode: "small_business")
@@ -66,7 +69,7 @@ class InvoicesController < ApplicationController
       @invoice.billing_root_id = root.billing_root_id_for_order
       @invoice.billing_kind = params[:billing_kind].in?(%w[advance progress final]) ? params[:billing_kind] : "progress"
     elsif @draft.persisted?
-      @invoice.assign_attributes(@draft.data.reverse_merge("payment_due_on" => nil))
+      @invoice.assign_attributes(@draft.data.except("additional_lines_attributes").reverse_merge("payment_due_on" => nil))
     else
       @invoice.order_based = true
       @invoice.billing_kind = "final" if params[:billing_kind] == "final"
@@ -224,13 +227,16 @@ class InvoicesController < ApplicationController
 
   private
 
-  def require_small_business_form
+  def require_supported_invoice_form
     mode = params.dig(:invoice, :tax_mode)
     drafts = current_workspace&.invoice_drafts&.active
     draft = if params[:draft_id].present?
       drafts&.find_by(id: params[:draft_id])
     elsif params[:form_token].present?
       drafts&.find_by(form_token: params[:form_token])
+    end
+    if params.dig(:invoice, :additional_lines_attributes).present? || draft&.data&.fetch("additional_lines_attributes", nil).present?
+      return render json: { error: OrderInvoicePreparation::ADDITIONAL_LINES_REMOVED_MESSAGE }, status: :unprocessable_entity
     end
     return unless (mode.present? && mode != "small_business") || draft&.data&.fetch("tax_mode", nil) == "standard"
 

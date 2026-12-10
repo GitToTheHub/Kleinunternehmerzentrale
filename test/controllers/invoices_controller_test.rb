@@ -1,5 +1,63 @@
 require "test_helper"
 class InvoicesControllerTest < ActionDispatch::IntegrationTest
+  test "alte Entwuerfe mit Zusatzpositionen bleiben gespeichert und werden nicht still ohne Zusatzbetrag festgeschrieben" do
+    attrs = invoice_params_for("Entwurfskunde")
+    patch draft_invoices_url, params: { invoice: attrs }, as: :json
+    draft = InvoiceDraft.find(response.parsed_body.fetch("draft_id"))
+    saved_data = draft.data.merge("additional_lines_attributes" => { "0" => { "description" => "Mehrarbeit", "quantity" => "1", "unit_price" => "500,00", "unit_code" => "LS" } })
+    draft.update!(data: saved_data)
+    get edit_draft_invoices_url(draft_id: draft.id)
+    assert_redirected_to invoices_path
+    follow_redirect!
+    assert_select ".invoice-draft-card__amount", /Entwurf prüfen/
+    get draft_preview_invoices_url(draft_id: draft.id, embedded: "1")
+    assert_response :unprocessable_entity
+    assert_select ".form-errors", /Zusatzpositionen in Schlussrechnungen sind nicht mehr verfügbar/
+    assert_no_difference "Invoice.count" do
+      post invoices_url, params: { invoice: attrs, draft_id: draft.id }
+      assert_response :unprocessable_entity
+    end
+    patch save_invoice_draft_invoices_url(draft_id: draft.id), params: { invoice: attrs }, as: :json
+    assert_response :unprocessable_entity
+    assert_equal saved_data, draft.reload.data
+    assert draft.active?
+    Zip::File.open_buffer(DataExport.new(draft.workspace).call) do |zip|
+      assert_equal saved_data, JSON.parse(zip.read("entwuerfe/#{draft.id}.json"))
+    end
+    post invoices_url, params: { invoice: saved_data }
+    assert_response :unprocessable_entity
+  end
+
+  test "gespeicherte Schlussrechnung mit frueheren Zusatzpositionen bleibt lesbar exportierbar und stornierbar" do
+    attrs = invoice_params_for("Bestandskunde").merge(billing_kind: "advance", order_based: "1", allocation_mode: "amount", allocation_amount: "400,00", paid: "1", received_on: "2026-10-05")
+    attrs[:invoice_lines_attributes]["0"][:unit_price] = "800,00"
+    post invoices_url, params: { invoice: attrs }
+    first = Invoice.last
+    post invoices_url, params: { invoice: attrs.merge(sales_document_id: first.sales_document_id, customer_id: first.customer_id) }
+    assert_response :redirect
+    final = first.workspace.invoices.new(invoice_params_for("Bestandskunde").merge(billing_kind: "final", sales_document: first.sales_document, customer_id: first.customer_id))
+    final.invoice_lines.first.unit_price = 800
+    final.invoice_lines.build(description: "Bisherige Zusatzleistung", quantity: 1, unit_price: 500, unit_code: "LS", tax_rate: 0)
+    final.order_snapshot = { "total" => "1300.0", "original_total" => "800.0", "additional_lines" => [ { "description" => "Bisherige Zusatzleistung", "unit_price" => "500.0" } ] }
+    final.save!
+    get invoice_url(final)
+    assert_response :success
+    assert_select ".invoice-table tbody", /Bisherige Zusatzleistung/
+    assert_select ".invoice-table tfoot", /1.300,00/
+    assert_select ".invoice-table tfoot", /500,00/
+    get invoices_url
+    assert_select "#invoice_#{first.id} .invoice-list__order-payment", /Bisher bezahlt: 800,00/
+    Zip::File.open_buffer(DataExport.new(first.workspace).call) do |zip|
+      exported = JSON.parse(zip.read("rechnungs-auftragsbezug.json")).find { |entry| entry.fetch("invoice_id") == final.id }
+      assert_equal final.order_snapshot, exported.fetch("order_snapshot")
+    end
+    post cancel_invoice_url(final)
+    assert_response :redirect
+    assert_equal 1300.to_d, final.reload.total
+    assert_equal(-500.to_d, final.cancellation.payment_total)
+    assert_equal final.order_snapshot, final.cancellation.order_snapshot
+  end
+
   test "Entwurf speichert den Bearbeitungsbereich separat und behaelt ihn bei alten Clients" do
     patch draft_invoices_url, params: { invoice: { buyer_name: "Mobilkunde" }, resume_section: "invoice-step-dates" }, as: :json
     assert_response :success
