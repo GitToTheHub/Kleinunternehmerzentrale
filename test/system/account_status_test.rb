@@ -14,7 +14,7 @@ class AccountStatusTest < ApplicationSystemTestCase
       page.driver.browser.manage.window.resize_to(width, 844)
       page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: width, height: 844, deviceScaleFactor: 1, mobile: width < 760)
       assert_selector "header .site-account", text: "Angemeldet als #{email}"
-      assert page.evaluate_script("document.documentElement.scrollWidth <= innerWidth")
+      assert_no_horizontal_overflow
     end
     click_button "Abmelden"
     assert_no_selector ".site-account"

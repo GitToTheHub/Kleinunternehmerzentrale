@@ -4,24 +4,51 @@ export default class extends Controller {
   static targets = ["dialog", "content", "title"]
 
   async open(event) {
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
     event.preventDefault()
     const link = event.currentTarget
+    this.opener = link
     const url = new URL(link.href)
     url.searchParams.set("payment_popup", "1")
-    try {
-      const response = await fetch(url, { headers: { Accept: "text/html" } })
-      if (!response.ok || response.redirected) return window.location.assign(link.href)
-      this.contentTarget.innerHTML = await response.text()
-      this.titleTarget.textContent = this.contentTarget.querySelector("[data-payment-title]").dataset.paymentTitle
+    this.request?.abort()
+    const request = this.request = new AbortController()
+    const loading = setTimeout(() => {
+      if (request.signal.aborted) return
+      this.titleTarget.textContent = "Zahlung wird geladen …"
+      this.contentTarget.setAttribute("aria-busy", "true")
       this.dialogTarget.showModal()
+    }, 200)
+    try {
+      const response = await fetch(url, { signal: request.signal, headers: { Accept: "text/html" } })
+      if (!response.ok || response.redirected) throw new Error()
+      const html = await response.text()
+      if (request.signal.aborted) return
+      this.contentTarget.innerHTML = html
+      this.titleTarget.textContent = this.contentTarget.querySelector("[data-payment-title]").dataset.paymentTitle
+      if (!this.dialogTarget.open) this.dialogTarget.showModal()
     } catch {
-      window.location.assign(link.href)
+      if (!request.signal.aborted) window.location.assign(link.href)
+    } finally {
+      clearTimeout(loading)
+      if (!request.signal.aborted) this.contentTarget.removeAttribute("aria-busy")
     }
   }
 
+  closed() {
+    if (this.dialogTarget.open) return
+    this.request?.abort()
+    this.contentTarget.replaceChildren()
+    this.contentTarget.removeAttribute("aria-busy")
+    this.opener?.focus({ preventScroll: true })
+  }
+
   close() {
+    this.request?.abort()
     if (this.hasDialogTarget) this.dialogTarget.close()
+  }
+
+  disconnect() {
+    this.request?.abort()
   }
 
   async submit(event) {
@@ -40,6 +67,7 @@ export default class extends Controller {
         headers
       })
       if (response.ok) {
+        this.contentTarget.replaceChildren()
         const destination = new URL((await response.json()).location, window.location.href)
         if (destination.pathname === window.location.pathname && destination.search === window.location.search) {
           window.history.replaceState(null, "", destination)

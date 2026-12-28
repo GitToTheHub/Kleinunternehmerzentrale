@@ -4,8 +4,8 @@
   <p>Übernimm die geprüften Summen deiner bisherigen EÜR vom Jahresbeginn bis zu deinem Stichtag. Danach erfasst du neue Zahlungen einzeln. Deine alten Belege und Rechnungen bleiben in deiner bisherigen Ablage.</p>
   <p><%= link_to "Hilfe zum Wechsel der Buchhaltungssoftware – auch von sevdesk", hilfe_path(anchor: "buchhaltung-wechseln"), target: "_blank", rel: "noopener" %></p>
   <% unless EuerFields.supported?(@import.year) %><p class="flash-message flash-message--alert">Für das angefragte Steuerjahr sind keine amtlich geprüften Formulardaten verfügbar. Die folgenden Felder gehören zum ausdrücklich ausgewählten unterstützten Jahr.</p><% end %>
-  <% if @import.errors.any? %><div class="flash-message flash-message--alert" role="alert"><%= @import.errors.full_messages.to_sentence %></div><% end %>
   <%= form_with model: @import, url: preview_bookkeeping_imports_path, multipart: true, data: { controller: "bookkeeping-import", turbo: false } do |form| %>
+    <%= render "shared/form_feedback", summary: true, errors: @import.errors %>
     <div class="form-grid">
       <div class="field"><%= form.label :year, "Steuerjahr" %><%= form.select :year, EuerFields::SOURCES.keys, { selected: form_year }, data: { bookkeeping_import_target: "year", action: "change->bookkeeping-import#updateReferences" } %></div>
       <div class="field field--wide"><%= render "shared/euer_form_source", year: form_year, controller: "bookkeeping-import" %></div>

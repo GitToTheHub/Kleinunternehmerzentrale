@@ -1,6 +1,7 @@
 <section class="invoice-panel" aria-labelledby="order-offer-heading">
   <h2 id="order-offer-heading">Aus einem Angebot erstellen</h2>
   <%= form_with url: sales_documents_path, method: :post do |form| %>
+    <%= render "shared/form_feedback", errors: nil %>
     <%= hidden_field_tag :kind, "order" %>
     <div class="field">
       <%= form.label :source_offer_id, "Vorhandenes Angebot" %>

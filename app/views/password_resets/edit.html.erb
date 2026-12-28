@@ -3,13 +3,8 @@
 <main>
   <h1>Neues Passwort festlegen</h1>
 
-  <% if @workspace.errors.any? %>
-    <div class="flash-message flash-message--alert" role="alert">
-      <% @workspace.errors.full_messages.each do |message| %><div><%= message %></div><% end %>
-    </div>
-  <% end %>
-
   <%= form_with url: password_reset_path(params[:token]), method: :patch, class: "account-form", data: { turbo: false } do %>
+    <%= render "shared/form_feedback", summary: true, errors: @workspace.errors %>
     <div class="field">
       <label for="password">Neues Passwort</label>
       <input type="password" id="password" name="password" autocomplete="new-password" minlength="10" required>

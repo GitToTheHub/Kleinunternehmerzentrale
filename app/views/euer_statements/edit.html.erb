@@ -5,8 +5,8 @@
   <%= form_with url: edit_euer_statement_path, method: :get, data: { controller: "auto-submit" } do %>
     <div class="field"><%= label_tag :year, "Steuerjahr" %><%= select_tag :year, options_for_select(EuerFields::SOURCES.keys, @year), data: { action: "change->auto-submit#submit" } %></div>
   <% end %>
-  <% if @statement.errors.any? %><div class="flash-message flash-message--alert" role="alert"><%= @statement.errors.full_messages.to_sentence %></div><% end %>
-  <%= form_with url: euer_statement_path(year: @year), method: :patch, id: "betriebsangaben" do %>
+  <%= form_with url: euer_statement_path(year: @year), method: :patch, id: "betriebsangaben", data: { local_validation: true } do %>
+    <%= render "shared/form_feedback", summary: true, errors: @statement.errors, track: true %>
     <p>Du kannst diese Angaben schrittweise ergänzen. Nach dem Speichern werden die Hinweise zur EÜR-Vorbereitung aktualisiert; deine Buchungen werden durch die Auswahl nicht neu berechnet.</p>
     <% if @suggested_details.present? %>
       <p class="form-note">Name und vorhandene Steuernummer werden aus deinen gespeicherten Rechnungsangaben vorgeschlagen. Prüfe die Angaben vor dem Speichern. Bei einer natürlichen Person verteilst du den Namen auf Name und Vorname; eine Umsatzsteuer-ID wird nicht als Steuernummer übernommen.</p>

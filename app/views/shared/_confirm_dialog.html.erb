@@ -1,0 +1,9 @@
+<dialog class="form-popover confirm-dialog" aria-labelledby="confirm-dialog-title" aria-describedby="confirm-dialog-message">
+  <h2 id="confirm-dialog-title" tabindex="-1"></h2>
+  <p id="confirm-dialog-message"></p>
+  <form method="dialog" class="customer-update-dialog__actions">
+    <button class="button button--secondary" type="submit" value="cancel" data-dialog-safe-action><%= button_label("Abbrechen", icon: :cancel) %></button>
+    <button class="button button--primary" type="submit" value="confirm"><%= button_label("Bestätigen", icon: :check) %></button>
+    <button class="button button--danger" type="submit" value="delete"><%= button_label("Löschen", icon: :delete) %></button>
+  </form>
+</dialog>

@@ -1,5 +1,5 @@
-<% if @asset.errors.any? %><div class="flash-message flash-message--alert" role="alert"><%= @asset.errors.full_messages.to_sentence %></div><% end %>
-<%= form_with model: @asset, data: { controller: "euer-asset" } do |form| %>
+<%= form_with model: @asset, data: { local_validation: true, controller: "euer-asset" } do |form| %>
+  <%= render "shared/form_feedback", summary: true, errors: @asset.errors, track: true %>
   <p>Erfasse hier ein Gerät, das vollständig dem Betriebsvermögen zugeordnet ist.</p>
   <p>Finanzierst du den Kauf über einen Kredit? <%= link_to "Gerätekauf, Raten und Zinsen unterscheiden", hilfe_path(anchor: "geraete-finanzieren"), target: "_blank", rel: "noopener" %>. Die Rückzahlung des Kredits ist kein zusätzlicher Kostenabzug.</p>
   <h2>Gerät und Anschaffung</h2>
@@ -19,11 +19,11 @@
     <details class="field field--wide" <%= "open" if @asset.business_use_percent != 100 || @asset.usage_basis.present? %>>
       <summary>Bisherige allgemeine Nutzungsangabe (Dokumentation)</summary>
       <%= form.label :business_use_percent, "Betriebliche Nutzung in Prozent (Dokumentation)" %><%= form.text_field :business_use_percent, value: @asset.business_use_percent_before_type_cast, inputmode: "decimal" %>
-      <%= form.label :usage_basis, "Zeitraum und Grundlage der Nutzung" %><%= form.text_area :usage_basis %>
+      <%= form.label :usage_basis, "Zeitraum und Grundlage der Nutzung" %><%= form.text_area :usage_basis, data: { controller: "textarea-autosize", action: "input->textarea-autosize#resize" } %>
       <small>Diese ältere Angabe verändert die Berechnung nicht. Erfasse die steuerlich zu berücksichtigende Nutzung für jedes Jahr im Abschnitt „Private Mitnutzung“.</small>
     </details>
     <% end %>
-    <div class="field field--wide"><%= form.label :notes, "Bewertung, Nutzung und weitere Hinweise" %><%= form.text_area :notes %></div>
+    <div class="field field--wide"><%= form.label :notes, "Bewertung, Nutzung und weitere Hinweise" %><%= form.text_area :notes, data: { controller: "textarea-autosize", action: "input->textarea-autosize#resize" } %></div>
   </div>
   <p>Die App bucht Abschreibungen und Einlagen automatisch. Den Kaufbetrag nicht zusätzlich als normale Betriebsausgabe erfassen. Sacheinlagen hier nicht noch einmal im Zahlungsbuch buchen. Bei einer Finanzierung über eine Bank sind Kreditraten keine normalen Betriebsausgaben. Privat geleistete Tilgungen eines betrieblichen Kredits und eine direkte Ratenzahlung an den Verkäufer müssen gesondert beurteilt werden; die App enthält dafür keinen vollständigen Finanzierungsablauf.</p>
   <details class="invoice-panel" <%= "open" if @asset.asset_private_uses.any?(&:persisted?) || @asset.asset_private_uses.any? { |usage| usage.year.present? } %>>

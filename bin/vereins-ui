@@ -1,0 +1,79 @@
+#!/usr/bin/env ruby
+# Nur für die Entwicklung. Der App-Start und die CI brauchen das Nachbarprojekt nicht.
+require "open3"
+require "tempfile"
+
+Dir.chdir File.expand_path("..", __dir__)
+source = File.expand_path("../organisation_management")
+lock = "config/vereins-ui.lock"
+abort "Aufruf: bin/vereins-ui [--compare|--update]" unless [ [], [ "--compare" ], [ "--update" ] ].include?(ARGV)
+abort "Nachbarprojekt fehlt: #{source}" unless File.directory?(source)
+
+git = lambda do |*args|
+  output, status = Open3.capture2("git", "-C", source, *args)
+  abort "Git-Abgleich fehlgeschlagen: #{args.join(' ')}" unless status.success?
+  output
+end
+
+base, *files = File.readlines(lock, chomp: true)
+head = git.call("rev-parse", "HEAD").strip
+source_content = lambda do |commit, file|
+  if file == "test/support/chrome_test_storage_reset.rb"
+    test_source = git.call("show", "#{commit}:test/application_system_test_case.rb")
+    next (test_source[/^module ChromeTestStorageReset\n.*?^end\n/m] || abort("ChromeTestStorageReset fehlt"))
+  end
+  next git.call("show", "#{commit}:#{file}") unless file == "test/support/vereins_ui.rb"
+
+  methods = [
+    [ "test/application_system_test_case.rb", "wait_for_page_controllers" ],
+    [ "test/system/validation_layout_test.rb", "each_layout" ],
+    [ "test/system/safe_area_test.rb", "simulate_insets" ],
+    [ "test/system/safe_area_test.rb", "assert_safe_bounds" ]
+  ].map do |path, name|
+    git.call("show", "#{commit}:#{path}")[/^  def #{name}\b.*?^  end$/m] || abort("Methode fehlt: #{path}##{name}")
+  end
+  "module VereinsUi\n#{methods.join("\n\n")}\nend\n"
+end
+
+# Auch neue Komponenten und fachlich angepasste Oberflächen beim Vergleich anzeigen.
+paths = %w[app/javascript app/assets/stylesheets app/views app/helpers test/application_system_test_case.rb test/system test/javascript]
+review = git.call("diff", "--name-only", base, head, "--", *paths).lines(chomp: true) - files
+review.each { |path| puts "Manuell vergleichen: #{path}" }
+local = git.call("status", "--short", "--", *paths)
+puts "Lokale Änderungen im Vereinsmanagement (nicht übernommen):\n#{local}" unless local.empty?
+
+changes = {}
+pending = false
+files.each do |file|
+  old = source_content.call(base, file)
+  current = source_content.call(head, file)
+  abort "Lokaler Baustein fehlt: #{file}" unless File.file?(file)
+  if ARGV.include?("--compare")
+    status = File.read(file) == current ? "identisch" : "abweichend"
+    puts "#{status.ljust(11)} #{file}"
+  end
+  next if current == old
+
+  pending = true
+  puts file
+  next unless ARGV.include?("--update")
+
+  # Nur Änderungen seit der letzten Übernahme einspielen, lokale Anpassungen erhalten.
+  Tempfile.create("vereins-ui-base") do |ancestor|
+    Tempfile.create("vereins-ui-new") do |incoming|
+      ancestor.write(old)
+      incoming.write(current)
+      [ ancestor, incoming ].each(&:close)
+      merged, status = Open3.capture2("git", "merge-file", "-p", file, ancestor.path, incoming.path)
+      abort "Konflikt in #{file}. Keine Dateien verändert." unless status.success?
+      changes[file] = merged
+    end
+  end
+end
+if ARGV.include?("--update")
+  changes.each { |file, content| File.write(file, content) }
+  File.write(lock, [ head, *files ].join("\n") + "\n")
+else
+  exit 1 if pending || review.any? || !local.empty?
+  puts "Keine Änderungen im Vereinsmanagement seit dem erfassten Stand."
+end

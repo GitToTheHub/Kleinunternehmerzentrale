@@ -40,7 +40,7 @@ class EuerAllowancesSystemTest < ApplicationSystemTestCase
     assert_equal 2, workspace.bookkeeping_entries.count
     page.current_window.resize_to(390, 1000)
     visit edit_euer_expense_policy_path(year: 2026)
-    assert page.evaluate_script("document.documentElement.scrollWidth <= innerWidth")
+    assert_no_horizontal_overflow
     page.save_screenshot(Rails.root.join("tmp/screenshots/euer-allowances-mobile.png"))
   ensure
     page.current_window.resize_to(1400, 1100)

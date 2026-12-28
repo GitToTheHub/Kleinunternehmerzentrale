@@ -16,6 +16,7 @@ export default class extends Controller {
     this.calendarTarget.addEventListener("pointerdown", this.keepCalendarFocus)
     this.textInput = document.createElement("input")
     this.textInput.type = "text"
+    this.textInput.dataset.unsavedDateInput = ""
     this.textInput.id = `${this.inputTarget.id}_display`
     this.textInput.placeholder = this.hasEndInputTarget ? "TT.MM.JJJJ – TT.MM.JJJJ" : "TT.MM.JJJJ"
     this.textInput.autocomplete = "off"

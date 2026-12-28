@@ -10,6 +10,10 @@ class ExpenseSearchSystemTest < ApplicationSystemTestCase
     fill_in "Beschreibung", with: "Meine Serverrechnung"
     fill_in "Was möchtest du buchen?", with: "VPS bei IONOS"
     assert_selector ".expense-search-result", text: "Laufende EDV-Kosten"
+    find_field("Was möchtest du buchen?").send_keys(:arrow_down)
+    assert_selector ".expense-search-result:focus"
+    find(".expense-search-result:focus").send_keys(:arrow_up)
+    assert_field "Was möchtest du buchen?", focused: true
     assert_no_select "bookkeeping_entry_category"
     assert_no_difference "BookkeepingEntry.count" do
       find(".expense-search-result", text: "Laufende EDV-Kosten").click
@@ -68,6 +72,6 @@ class ExpenseSearchSystemTest < ApplicationSystemTestCase
     assert_field "bookkeeping_entry_category", with: "expense_phone", visible: :all
     page.save_screenshot(Rails.root.join("tmp/screenshots/expense-search.png"))
     page.driver.browser.manage.window.resize_to(390, 844)
-    assert page.evaluate_script("document.documentElement.scrollWidth <= window.innerWidth")
+    assert_no_horizontal_overflow
   end
 end

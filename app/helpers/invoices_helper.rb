@@ -42,7 +42,6 @@ module InvoicesHelper
     save: "M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h12l4 4v12a2 2 0 0 1-2 2ZM17 21v-8H7v8M7 3v5h8V3",
     lock: "M6 10V7a6 6 0 0 1 12 0v3M4 10h16v12H4ZM12 14v4",
     preview: "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7ZM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0",
-    later: "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M12 7v5l3 2",
     delete: "M3 6h18M9 6V4h6v2M5 6l1 14h12l1-14M10 10v6M14 10v6",
     cancel: "m6 6 12 12M6 18 18 6"
   }.freeze

@@ -1,3 +1,4 @@
+import { showDecisionDialog } from "dialog_focus"
 import { Controller } from "@hotwired/stimulus"
 import { parsePrice } from "price_input"
 
@@ -53,7 +54,9 @@ export default class extends Controller {
       ? (event.key === "ArrowDown" ? 0 : this.matches.length - 1)
       : (this.activeIndex + (event.key === "ArrowDown" ? 1 : -1) + this.matches.length) % this.matches.length
     Array.from(this.suggestionsTarget.children).forEach((item, index) => item.setAttribute("aria-selected", String(index === this.activeIndex)))
-    this.nameTarget.setAttribute("aria-activedescendant", this.suggestionsTarget.children[this.activeIndex].id)
+    const active = this.suggestionsTarget.children[this.activeIndex]
+    this.nameTarget.setAttribute("aria-activedescendant", active.id)
+    active.scrollIntoView({ block: "nearest", inline: "nearest" })
   }
 
   choose(index) {
@@ -78,7 +81,7 @@ export default class extends Controller {
     this.pendingSubmitter = event.submitter
     const continueLabel = this.continueButtonTarget.querySelector?.("[data-button-label]") || this.continueButtonTarget
     continueLabel.textContent = "Festschreiben"
-    this.dialogTarget.showModal()
+    showDecisionDialog(this.dialogTarget)
   }
 
   confirmReview() {

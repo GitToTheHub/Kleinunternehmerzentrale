@@ -1,13 +1,11 @@
 <% invoice = @entry.invoice %>
-<% if @entry.errors.any? %>
-  <div class="flash-message flash-message--alert" role="alert"><%= @entry.errors.full_messages.to_sentence %></div>
-<% end %>
 <div class="booking-kind-summary" data-payment-title="<%= invoice_payment_title(invoice) %>">
   <p>Rechnungsnummer: <%= invoice.invoice_number %></p>
   <p>Kunde: <%= invoice.buyer_name %></p>
   <p><%= invoice_payment_amount_label(invoice) %>: <strong><%= invoice_money(invoice.payment_total, invoice) %></strong></p>
 </div>
 <%= form_with model: @entry, data: { turbo: false } do |form| %>
+  <%= render "shared/form_feedback", summary: true, errors: @entry.errors, track: true %>
   <%= hidden_field_tag :invoice_payment, "1" %>
   <%= hidden_field_tag :payment_popup, "1" if params[:payment_popup] == "1" %>
   <%= form.hidden_field :invoice_id %>
@@ -27,7 +25,9 @@
   </div>
   <div class="invoice-actions">
     <%= form.button button_label(invoice_payment_action(invoice), icon: :check), type: "submit", class: "button button--primary" %>
-    <% unless params[:payment_popup] == "1" %>
+    <% if params[:payment_popup] == "1" %>
+      <button type="button" class="button button--secondary" data-action="payment-dialog#close" data-discard-popup><%= button_label("Abbrechen", icon: :cancel) %></button>
+    <% else %>
       <%= link_to button_label("Abbrechen", icon: :cancel), invoice_path(invoice), class: "button button--secondary" %>
     <% end %>
   </div>

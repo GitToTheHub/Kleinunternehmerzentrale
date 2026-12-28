@@ -1,3 +1,4 @@
+import { navigateSuggestions } from "suggestion_navigation"
 import { Controller } from "@hotwired/stimulus"
 import { searchExpenses } from "expense_search"
 
@@ -6,6 +7,10 @@ export default class extends Controller {
   static values = { categories: Array }
 
   connect() { this.search() }
+
+  navigate(event) {
+    navigateSuggestions(event, this.resultsTarget, this.queryTarget)
+  }
 
   reset() {
     this.element.open = false

@@ -15,6 +15,45 @@ class InvoicePaymentsSystemTest < ApplicationSystemTestCase
     @invoice.save!
   end
 
+  test "Abbrechen beendet auch eine noch laufende Anfrage für den Zahlungsdialog" do
+    visit invoice_path(@invoice)
+    page.execute_script <<~JS
+      const fetchPage = window.fetch
+      window.fetch = (url, options) => {
+        if (!String(url).includes("payment_popup=1")) return fetchPage(url, options)
+        window.fetch = fetchPage
+        window.paymentRequest = options.signal
+        return new Promise((resolve, reject) => options.signal.addEventListener("abort", () => reject(options.signal.reason)))
+      }
+    JS
+    click_link "Als bezahlt markieren"
+    assert_text "Zahlung wird geladen"
+    find("button[aria-label='Zahlungsdialog schließen']").click
+    assert_no_selector ".payment-dialog[open]"
+    assert_selector "a:focus", text: "Als bezahlt markieren"
+    assert page.evaluate_script("window.paymentRequest.aborted")
+    click_link "Als bezahlt markieren"
+    assert_select "Zahlungsart"
+  end
+
+  test "Druck wartet auf den Klick und stellt die Leseposition wieder her" do
+    visit invoice_path(@invoice)
+    assert_selector ".invoice-pages:not(.invoice-pages--rendering) .pagedjs_page"
+    page.execute_script <<~JS
+      const button = document.querySelector('[data-action="print#print"]')
+      button.addEventListener("click", () => { window.printStart = scrollY })
+      window.print = () => {
+        window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" })
+        window.dispatchEvent(new Event("afterprint"))
+        document.body.dataset.printed = "true"
+      }
+    JS
+    click_button "Drucken oder als PDF speichern"
+    assert_selector "body[data-printed]" do |body|
+      body.evaluate_script("window.printStart === scrollY")
+    end
+  end
+
   test "Kalendertag im Zahlungsdialog wird in das Zahlungsdatum uebernommen" do
     visit invoice_path(@invoice)
     click_link "Als bezahlt markieren"
@@ -51,7 +90,7 @@ class InvoicePaymentsSystemTest < ApplicationSystemTestCase
             amount.left > date.right && Math.abs((date.top + date.bottom - amount.top - amount.bottom) / 2) < 1;
         })()
       JS
-      assert page.evaluate_script("document.documentElement.scrollWidth <= innerWidth")
+      assert_no_horizontal_overflow
       row.evaluate_script("this.scrollIntoView({block: 'center'})")
       page.save_screenshot(Rails.root.join("tmp/screenshots/invoice-list-mobile-#{width}.png"))
     end
@@ -150,10 +189,10 @@ class InvoicePaymentsSystemTest < ApplicationSystemTestCase
       JS
       assert_equal height, dialog.evaluate_script("this.scrollHeight")
       page.save_screenshot(Rails.root.join("tmp/screenshots/payment-calendar-#{width}.png"))
-      calendar.find("button[data-date]:not(:disabled)", match: :first).click
+      calendar.find("button[data-date]:not(:disabled):not([aria-pressed=true])", match: :first).click
       assert_no_selector "#paid_on-calendar"
       page.save_screenshot(Rails.root.join("tmp/screenshots/payment-dialog-#{width}.png"))
-      click_button "Abbrechen"
+      accept_confirm("Ungespeicherte Änderungen verwerfen?") { click_button "Abbrechen" }
     end
     assert_nil @invoice.reload.payment_entry
   ensure
@@ -225,7 +264,9 @@ class InvoicePaymentsSystemTest < ApplicationSystemTestCase
     assert_current_path invoices_path
     assert_equal "invoice_#{@invoice.id}", URI.parse(page.current_url).fragment
     assert_selector "#invoice_#{@invoice.id}", text: "Bezahlt"
-    assert page.evaluate_script("document.querySelector(':target')?.getBoundingClientRect().top < window.innerHeight")
+    assert_selector ":target" do |target|
+      target.evaluate_script("this.getBoundingClientRect().top < window.innerHeight")
+    end
     assert_equal 92, @invoice.reload.payment_entry.amount
     assert_equal "private", @invoice.payment_entry.payment_account
   ensure
@@ -248,7 +289,7 @@ class InvoicePaymentsSystemTest < ApplicationSystemTestCase
       click_button "Rechnung als bezahlt markieren"
       assert_selector "[role=alert]", text: "Zukunft"
       assert_field "Datum des Zahlungseingangs", with: (Date.current + 1).strftime("%d.%m.%Y")
-      click_button "Abbrechen"
+      accept_confirm("Ungespeicherte Änderungen verwerfen?") { click_button "Abbrechen" }
     end
     assert_no_selector "dialog[open]"
     assert_current_path invoices_path
@@ -271,7 +312,7 @@ class InvoicePaymentsSystemTest < ApplicationSystemTestCase
     assert_link "Rechnung #{@invoice.invoice_number} · Bezahlt"
     assert @invoice.reload.payment_received?
     assert_equal payment.id, @invoice.payment_entry.id
-    accept_confirm(/Zahlung löschen/) do
+    accept_decision(/Zahlung löschen/) do
       within find("tr", text: "Rechnung #{@invoice.invoice_number} · Bezahlt") do
         click_button "Löschen"
       end

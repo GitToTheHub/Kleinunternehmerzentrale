@@ -2,11 +2,11 @@
 <html lang="de">
   <head>
     <title><%= content_for(:title) || "Kleinunternehmerzentrale" %></title>
-    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
     <meta name="color-scheme" content="light dark">
     <style>
       html { background-color: #fff; }
-      @media screen and (prefers-color-scheme: dark) { html { background-color: #121a16; } }
+      @media screen and (prefers-color-scheme: dark) { html { background-color: #161617; } }
       @media print { html { background-color: #fff; } }
     </style>
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -63,7 +63,10 @@
 
     <% flash.each do |type, message| %>
       <% next unless message.is_a?(String) %>
-      <div class="flash-message flash-message--<%= type %>" role="status"><%= message %></div>
+      <div class="flash-message flash-message--<%= type %> flash-message-slot no-print" data-controller="flash-message" data-turbo-temporary>
+        <span role="<%= type == "alert" ? "alert" : "status" %>"><%= message %></span>
+        <button type="button" class="form-popover__close" aria-label="Meldung schließen" title="Meldung schließen" data-action="flash-message#dismiss">×</button>
+      </div>
     <% end %>
 
     <% if %w[invoices sales_documents bookkeeping_entries bookkeeping_imports business_assets euer_adjustments euer_statements euer_expense_policies].include?(controller_name) && !current_workspace&.account? %>
@@ -86,10 +89,13 @@
     <% end %>
 
     <%= yield %>
-    <dialog class="form-popover customer-update-dialog payment-dialog" aria-labelledby="payment-dialog-title" data-payment-dialog-target="dialog">
-      <h2 id="payment-dialog-title" data-payment-dialog-target="title">Rechnung als bezahlt markieren</h2>
+    <%= render "shared/confirm_dialog" %>
+    <dialog class="form-popover customer-update-dialog payment-dialog" aria-labelledby="payment-dialog-title" data-payment-dialog-target="dialog" data-action="close->payment-dialog#closed">
+      <div class="form-popover__heading">
+        <h2 id="payment-dialog-title" tabindex="-1" autofocus data-payment-dialog-target="title">Rechnung als bezahlt markieren</h2>
+        <button type="button" class="form-popover__close" aria-label="Zahlungsdialog schließen" data-discard-popup data-action="payment-dialog#close">×</button>
+      </div>
       <div data-payment-dialog-target="content" data-action="submit->payment-dialog#submit"></div>
-      <button type="button" class="button button--secondary" data-action="payment-dialog#close"><%= button_label("Abbrechen", icon: :cancel) %></button>
     </dialog>
 
     <footer class="site-footer">

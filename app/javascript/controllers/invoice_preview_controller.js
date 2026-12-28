@@ -1,3 +1,4 @@
+import { replaceDialogFrame } from "dialog_frame"
 import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
@@ -7,7 +8,7 @@ export default class extends Controller {
     this.opener = document.activeElement
     const url = new URL(event.detail.url, window.location.href)
     url.searchParams.set("embedded", "1")
-    this.frameTarget.src = url.href
+    replaceDialogFrame(this.frameTarget, url.href)
     this.startedOnBackdrop = false
     if (!this.dialogTarget.open) this.dialogTarget.showModal()
     this.headingTarget.focus()
@@ -27,8 +28,8 @@ export default class extends Controller {
   }
 
   closed() {
-    this.frameTarget.removeAttribute("src")
-    this.opener?.focus()
+    replaceDialogFrame(this.frameTarget)
+    this.opener?.focus({ preventScroll: true })
   }
 
   startBackdrop(event) { this.startedOnBackdrop = this.isBackdrop(event) }

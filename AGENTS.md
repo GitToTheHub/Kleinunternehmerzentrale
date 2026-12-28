@@ -1,6 +1,7 @@
 # Kleinunternehmerzentrale – Entwicklungsleitlinien
 
 ## Arbeitsweise und Pflege
+- Bei vergleichbaren Aufgaben im lokal verfügbaren Nachbarprojekt `../organisation_management` nach erprobten Lösungen und Tests suchen. Muster an den persönlichen Betrieb und die Workspace-Grenzen anpassen. Keine projektübergreifende Laufzeitabhängigkeit einführen. Bei Formularen, Fokus und Dialogen gemeinsame Bausteine und Testhilfen mit `bin/vereins-ui` abgleichen. Ablauf in `docs/projektvergleich.md`.
 - Lies bei jeder neuen Aufgabe zuerst die relevanten aktuellen Projektdateien und Tests. Frühere Chats und diese Übersicht ersetzen keine Prüfung des Quellcodes; die README enthält teilweise ältere Beschreibungen der Oberfläche.
 - Halte diese Datei kompakt. Aktualisiere sie bei grundlegenden Änderungen an Anforderungen, Architektur oder Konventionen. Detailwissen gehört in vorhandene Fachdateien und Dokumentation; vorübergehende Arbeitsstände und persönliche Rechnungsdaten gehören nicht hierher.
 - Bewahre bestehende, auch uncommittete Änderungen. Ändere echte Rechnungen oder Buchhaltungsdaten nur im ausdrücklich beauftragten Umfang; verwende für Tests ausschließlich Testdaten.

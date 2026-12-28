@@ -41,17 +41,7 @@
       <%= form.hidden_field :iban %><%= form.hidden_field :bic %><%= form.hidden_field :payment_method %>
     <% end %>
     <% form_errors = invoice_mode ? @invoice.errors : document.errors %>
-    <% if form_errors.any? %>
-      <div class="form-errors" role="alert">
-        <p>Bitte prüfe diese Angaben:</p>
-        <ul>
-          <% form_errors.full_messages.each do |message| %>
-            <li><%= message %></li>
-          <% end %>
-        </ul>
-      </div>
-    <% end %>
-
+    <%= render "shared/form_feedback", summary: true, errors: form_errors, track: !invoice_mode %>
     <% if invoice_mode %>
     <p class="form-note">Dieses Formular erstellt Rechnungen nach der Kleinunternehmerregelung ohne Umsatzsteuerausweis. Auf der Rechnung steht der Hinweis auf die Steuerbefreiung nach <%= link_to "§ 19 UStG", "https://www.gesetze-im-internet.de/ustg_1980/__19.html", target: "_blank", rel: "noopener" %>.</p>
 
@@ -150,7 +140,7 @@
         <label><%= form.radio_button :customer_update_mode, "invoice_only" %><span><strong>Nur für diese Rechnung verwenden</strong><small>Für künftige Rechnungen bleiben die bisherigen Vorgaben des Kunden erhalten.</small></span></label>
       </fieldset>
       <div class="customer-update-dialog__actions">
-        <button type="button" class="button button--secondary" data-action="customer-select#cancelReview"><%= button_label("Abbrechen", icon: :cancel) %></button>
+        <button type="button" class="button button--secondary" data-dialog-safe-action data-action="customer-select#cancelReview"><%= button_label("Abbrechen", icon: :cancel) %></button>
         <button type="button" class="button button--primary" data-customer-select-target="continueButton" data-action="customer-select#confirmReview"><%= button_label("Weiter", icon: :forward) %></button>
       </div>
       </dialog>
@@ -407,7 +397,7 @@
         <span data-invoice-draft-target="discardLabel"><%= @draft.persisted? ? "Verwerfen" : "Abbrechen" %></span>
       <% end %>
       <%= link_to invoices_path, class: "button button--secondary", hidden: !@draft.persisted?, data: { action: "invoice-draft#back", invoice_draft_target: "leave" } do %>
-        <%= invoice_action_icon(:later) %><span>Später</span>
+        <%= invoice_action_icon(:save) %><span>Später</span>
       <% end %>
       <%= button_tag type: "submit", value: "Vorschau", class: "button button--secondary", formaction: preview_invoices_path, aria: { haspopup: "dialog" }, data: { invoice_preview: true, turbo: false, disable_with: false } do %>
         <%= invoice_action_icon(:preview) %><span>Vorschau</span>
@@ -430,7 +420,7 @@
       <h3 id="invoice-preview-title" tabindex="-1" data-invoice-preview-target="heading">Rechnungsvorschau</h3>
       <button type="button" class="form-popover__close" aria-label="Vorschau schließen" title="Vorschau schließen" data-action="invoice-preview#close">×</button>
     </div>
-    <iframe id="invoice-preview-frame" title="Rechnungsvorschau" data-invoice-preview-target="frame" data-action="load->invoice-preview#loaded"></iframe>
+    <iframe id="invoice-preview-frame" title="Rechnungsvorschau" data-invoice-preview-target="frame" data-controller="dialog-frame" data-action="load->dialog-frame#loaded load->invoice-preview#loaded"></iframe>
   </dialog>
   <% end %>
 </main>

@@ -1,4 +1,4 @@
-<details class="expense-search" data-euer-entry-target="expenseSearch" data-controller="expense-search" data-action="expense-search:reset->expense-search#reset" data-expense-search-categories-value="<%= expense_search_categories.to_json %>" <%= "hidden" unless @entry.kind == "expense" %>>
+<details class="expense-search" data-euer-entry-target="expenseSearch" data-controller="expense-search" data-action="keydown.down->expense-search#navigate keydown.up->expense-search#navigate expense-search:reset->expense-search#reset" data-expense-search-categories-value="<%= expense_search_categories.to_json %>" <%= "hidden" unless @entry.kind == "expense" %>>
   <summary>Hilfe bei der Zuordnung</summary>
   <p>Beschreibe deinen Einkauf, um passende Ausgabenarten zu finden.</p>
   <label for="expense-category-search">Was möchtest du buchen?</label>

@@ -83,7 +83,7 @@ class SalesDocumentsTest < ApplicationSystemTestCase
     within("#invoice_#{advance.id}") do
       assert_selector ".invoice-list__amount", text: /400,00.*von 800,00/m
     end
-    assert page.evaluate_script("document.documentElement.scrollWidth <= window.innerWidth")
+    assert_no_horizontal_overflow
     visit invoice_path(advance)
     within("section[aria-label='Zahlungsstatus']") { click_link "Als bezahlt markieren" }
     assert_selector "dialog[open]"
@@ -129,7 +129,7 @@ class SalesDocumentsTest < ApplicationSystemTestCase
     click_button "Angebot speichern"
     assert_selector "h1", text: /Angebot AN-/
     assert_selector ".invoice-pages:not(.invoice-pages--rendering) .pagedjs_page"
-    click_button "Als Auftrag übernehmen"
+    click_centered_button "Als Auftrag übernehmen"
     assert_selector "h1", text: /Auftrag AU-/
     order = SalesDocument.order(:id).last
     assert order.source_offer_id
@@ -156,7 +156,7 @@ class SalesDocumentsTest < ApplicationSystemTestCase
     select "Fester Betrag", from: "Berechnen nach"
     fill_in "Jetzt berechnen in Euro", with: "400,00"
     assert_selector "[data-order-billing-target=requested]", text: "400,00"
-    assert page.evaluate_script("document.documentElement.scrollWidth <= innerWidth")
+    assert_no_horizontal_overflow
     page.execute_script("arguments[0].scrollIntoView({behavior: 'instant'})", find("[data-order-billing-target=panel]"))
     page.save_screenshot(Rails.root.join("tmp/screenshots/order-fixed-advance-mobile.png"))
     click_button "Festschreiben"
@@ -195,7 +195,7 @@ class SalesDocumentsTest < ApplicationSystemTestCase
     assert_field "invoice_buyer_street", with: "Kundenweg 2"
     assert_field "invoice_invoice_lines_attributes_0_unit_price", with: "95,00"
     fill_in "invoice_invoice_lines_attributes_0_description", with: "Weitere Beratung"
-    assert page.evaluate_script("document.documentElement.scrollWidth <= innerWidth")
+    assert_no_horizontal_overflow
     page.execute_script("arguments[0].scrollIntoView({behavior: 'instant'})", find("#invoice-step-buyer"))
     page.save_screenshot(Rails.root.join("tmp/screenshots/shared-order-form-mobile.png"))
     click_button "Auftrag speichern"
@@ -312,7 +312,7 @@ class SalesDocumentsTest < ApplicationSystemTestCase
     assert_selector "[data-order-billing-target=requested]", text: "275,00"
     within all(".position-allocation").last { assert_field "Anteil", with: "125,00" }
     page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: 390, height: 844, deviceScaleFactor: 1, mobile: true)
-    assert page.evaluate_script("document.documentElement.scrollWidth <= innerWidth")
+    assert_no_horizontal_overflow
     page.execute_script("arguments[0].scrollIntoView({behavior: 'instant'})", find("[data-order-billing-target=panel]"))
     page.save_screenshot(Rails.root.join("tmp/screenshots/position-advance-mobile.png"))
     click_button "Festschreiben"
@@ -367,7 +367,7 @@ class SalesDocumentsTest < ApplicationSystemTestCase
     find("#customer-name-suggestions li", text: "Testkundin").click
     source_ids.each { |id| check "settlement-#{id}" }
     assert_selector "[data-settlement-selection-target=sum]", text: "400,00"
-    assert page.evaluate_script("document.documentElement.scrollWidth <= innerWidth")
+    assert_no_horizontal_overflow
     page.execute_script("arguments[0].scrollIntoView({behavior: 'instant'})", find(".settlement-selection"))
     page.save_screenshot(Rails.root.join("tmp/screenshots/final-selection-mobile.png"))
     within first("[data-invoice-lines-target=row]") do

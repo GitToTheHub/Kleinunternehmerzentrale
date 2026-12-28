@@ -1,11 +1,9 @@
-<% if @entry.errors.any? %>
-  <div class="flash-message flash-message--alert" role="alert"><%= @entry.errors.full_messages.to_sentence %></div>
-<% end %>
 <%= render "booking_guidance" if @entry.new_record? %>
 <% if @entry.persisted? && @entry.kind == "noncash_withdrawal" %>
   <p class="form-hint">Bestehende Sach-, Nutzungs- und Leistungsentnahmen bleiben unverändert erhalten. Wenn dieser Eintrag die private Nutzung eines Anlageguts betrifft, erfasse denselben Wert nicht zusätzlich beim Anlagegut.</p>
 <% end %>
-<%= form_with model: @entry, data: { controller: "euer-entry", action: "expense-search:choose->euer-entry#chooseExpenseCategory" } do |form| %>
+<%= form_with model: @entry, data: { local_validation: true, controller: "euer-entry", action: "expense-search:choose->euer-entry#chooseExpenseCategory" } do |form| %>
+  <%= render "shared/form_feedback", summary: true, errors: @entry.errors, track: true %>
   <div class="booking-kind-summary" data-euer-entry-target="kindSummary" <%= "hidden" if @choose_kind %>>
     <p class="booking-category-heading"><span data-euer-entry-target="kindIcon" aria-hidden="true"><%= bookkeeping_icon(@entry.kind) %></span>Buchungsart: <strong data-euer-entry-target="kindLabel"><%= bookkeeping_kind_label(@entry.kind) %></strong></p>
     <button type="button" class="button button--secondary" data-euer-entry-target="kindChange" data-action="euer-entry#editKind" aria-expanded="false" aria-controls="<%= form.field_id(:kind_choices) %>"><%= button_label("Buchungsart ändern", icon: :edit) %></button>
@@ -82,7 +80,7 @@
     <div class="field" data-euer-entry-target="dateField" <%= "hidden" if @entry.kind == "expense" && @entry.category.blank? %>><%= form.label :paid_on, bookkeeping_date_label(@entry.kind), data: { euer_entry_target: "dateLabel" } %><%= render "shared/date_picker", form: form, attribute: :paid_on, required: true %></div>
     <div class="field"><%= form.label :amount, copy.fetch(:amount_label), data: { euer_entry_target: "amountLabel" } %><div class="bookkeeping-amount-input"><%= form.text_field :amount, value: bookkeeping_amount_input(@entry), inputmode: "decimal", required: true, data: { euer_entry_target: "amount", action: "input->euer-entry#updateMixedPreview" } %><span aria-hidden="true">€</span></div><small data-euer-entry-target="amountHint"><%= copy.fetch(:amount_hint) %></small></div>
     <div class="field"><%= form.label :reference, "Beleg- oder Rechnungsnummer" %><%= form.text_field :reference, data: { euer_entry_target: "reference" } %></div>
-    <div class="field field--wide"><%= form.label :description, copy.fetch(:description_label), data: { euer_entry_target: "descriptionLabel" } %><%= form.text_area :description, required: true, data: { euer_entry_target: "description" } %><small data-euer-entry-target="descriptionHint"><%= copy.fetch(:description_hint) %></small></div>
+    <div class="field field--wide"><%= form.label :description, copy.fetch(:description_label), data: { euer_entry_target: "descriptionLabel" } %><%= form.text_area :description, required: true, data: { controller: "textarea-autosize", action: "input->textarea-autosize#resize", euer_entry_target: "description" } %><small data-euer-entry-target="descriptionHint"><%= copy.fetch(:description_hint) %></small></div>
     <div class="field field--wide" data-euer-entry-target="mixedUseField" <%= "hidden" unless @entry.kind == "expense" %>>
       <% mixed = @entry.business_percent != 100 || params[:mixed] == "1" %>
       <label class="checkbox-label"><%= check_box_tag "mixed_usage", "1", mixed, data: { euer_entry_target: "mixedToggle", action: "euer-entry#updateMixedUse" } %><span>Diese Ausgabe ist teilweise privat</span></label>
@@ -90,7 +88,7 @@
       <div data-euer-entry-target="mixedPanel" <%= "hidden" unless mixed %>>
         <%= form.label :business_percent, "Wie viel Prozent nutzt du betrieblich?" %>
         <%= form.text_field :business_percent, value: @entry.business_percent_before_type_cast, inputmode: "decimal", required: true, data: { euer_entry_target: "businessPercent", action: "input->euer-entry#updateMixedPreview" } %>
-        <%= form.label :usage_notes, "Wie hast du den Anteil ermittelt?" %><%= form.text_area :usage_notes, data: { euer_entry_target: "usageNotes" } %>
+        <%= form.label :usage_notes, "Wie hast du den Anteil ermittelt?" %><%= form.text_area :usage_notes, data: { controller: "textarea-autosize", action: "input->textarea-autosize#resize", euer_entry_target: "usageNotes" } %>
         <small>Notiere Zeitraum und Grundlage. Wenn eine genaue Trennung nur mit unverhältnismäßigem Aufwand möglich ist, dokumentiere eine sachgerecht begründete Schätzung, zum Beispiel anhand deiner beruflichen und privaten Nutzung in einem typischen Zeitraum. Eine technische Verbrauchsauswertung ist dafür nicht zwingend erforderlich. <%= link_to "Nutzungsanteil nachvollziehbar ermitteln", hilfe_path(anchor: "gemischte-telefonkosten"), target: "_blank", rel: "noopener" %></small>
         <p data-euer-entry-target="mixedPreview" role="status" aria-live="polite"></p>
       </div>

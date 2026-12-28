@@ -1,4 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
+import { confirmAction } from "confirm_dialog"
 import { parsePrice } from "price_input"
 
 export default class extends Controller {
@@ -69,7 +70,7 @@ export default class extends Controller {
     return false
   }
 
-  submit(event) {
+  async submit(event) {
     if (event.defaultPrevented) return
     for (let index = 0; index < this.stepTargets.length; index++) {
       if (!this.validate(index)) {
@@ -81,8 +82,16 @@ export default class extends Controller {
 
     const freePositions = Array.from(this.element.querySelectorAll("[data-invoice-lines-target='row']"))
       .flatMap((row, index) => parsePrice(row.querySelector("[name$='[unit_price]']").value) === 0 ? [index + 1] : [])
-    if (freePositions.length && !window.confirm(`Preis von 0 € in Position ${freePositions.join(", ")}. Soll die Rechnung trotzdem fortgesetzt werden?`)) {
-      event.preventDefault()
+    if (!freePositions.length || this.confirmed) return
+
+    event.preventDefault()
+    const message = `Preis von 0 € in Position ${freePositions.join(", ")}. Soll die Rechnung trotzdem fortgesetzt werden?`
+    if (!await confirmAction(message) || !this.element.isConnected) return
+    this.confirmed = true
+    try {
+      this.element.requestSubmit(event.submitter || undefined)
+    } finally {
+      this.confirmed = false
     }
   }
 }

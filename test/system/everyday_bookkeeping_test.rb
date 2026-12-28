@@ -43,7 +43,7 @@ class EverydayBookkeepingSystemTest < ApplicationSystemTestCase
     assert_no_selector ".booking-groups .booking-type-group"
     assert_field "Beschreibung", with: "Umbuchung zur Einlage"
     page.current_window.resize_to(390, 844)
-    assert page.evaluate_script("document.documentElement.scrollWidth <= innerWidth")
+    assert_no_horizontal_overflow
     page.save_screenshot(Rails.root.join("tmp/screenshots/booking-type-selection-mobile.png"))
     click_button "Speichern"
     assert_text "Vorgang gespeichert."
@@ -77,7 +77,7 @@ class EverydayBookkeepingSystemTest < ApplicationSystemTestCase
     assert_text "12,00 € betrieblich, 8,00 € privat"
     assert_text "12,00 € werden zusätzlich als Einlage berücksichtigt"
     page.current_window.resize_to(390, 844)
-    assert page.evaluate_script("document.documentElement.scrollWidth <= innerWidth")
+    assert_no_horizontal_overflow
     page.save_screenshot(Rails.root.join("tmp/screenshots/everyday-expense-mobile.png"))
     click_button "Speichern"
     assert_text "Vorgang gespeichert."
@@ -140,7 +140,7 @@ class EverydayBookkeepingSystemTest < ApplicationSystemTestCase
     page.execute_script("arguments[0].scrollIntoView({block: 'start', behavior: 'instant'})", find("summary", text: "Private Mitnutzung", exact_text: true))
     page.save_screenshot(Rails.root.join("tmp/screenshots/asset-private-use.png"))
     page.current_window.resize_to(390, 844)
-    assert page.evaluate_script("document.documentElement.scrollWidth <= innerWidth")
+    assert_no_horizontal_overflow
     page.execute_script("arguments[0].scrollIntoView({block: 'start', behavior: 'instant'})", find("summary", text: "Private Mitnutzung", exact_text: true))
     page.save_screenshot(Rails.root.join("tmp/screenshots/asset-private-use-mobile.png"))
     page.current_window.resize_to(1400, 1100)

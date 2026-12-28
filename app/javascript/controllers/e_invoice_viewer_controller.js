@@ -193,5 +193,4 @@ export default class extends Controller {
     result.append(allFields)
   }
 
-  print() { window.print() }
 }

@@ -377,7 +377,11 @@ class InvoiceFormTest < ApplicationSystemTestCase
     editor = find("trix-editor")
     editor.click
     editor.send_keys("Projektwebsite")
-    editor.evaluate_script("this.editor.setSelectedRange([0, 14])")
+    assert_selector "trix-editor", text: "Projektwebsite"
+    editor.send_keys([ :shift, :home ])
+    assert_selector "trix-editor" do |element|
+      element.evaluate_script("this.editor.getDocument().getStringAtRange(this.editor.getSelectedRange()) === 'Projektwebsite'")
+    end
     within(".rich-text__toolbar") { click_button "Link" }
     find(".rich-text__link-dialog[data-trix-active] input[name=href]").set("https://example.de/projekt?a=1&b=2")
     assert_no_horizontal_overflow
@@ -755,7 +759,7 @@ class InvoiceFormTest < ApplicationSystemTestCase
     resize_browser(390, 844)
     page.execute_script("window.scrollTo({top: 0, behavior: 'instant'})")
     assert page.evaluate_script("window.scrollY === 0 && document.querySelector('.invoice-sheet-preview').getBoundingClientRect().top < innerHeight")
-    assert page.evaluate_script("document.documentElement.scrollWidth <= innerWidth")
+    assert_no_horizontal_overflow
     page.save_screenshot(Rails.root.join("tmp/screenshots/invoice-view-mobile.png"))
     find(".invoice-delivery-hint > summary").click
     assert_selector ".invoice-delivery-hint[open]", text: "maßgebliche Rechnung"
@@ -1208,7 +1212,7 @@ class InvoiceFormTest < ApplicationSystemTestCase
     resize_browser(390, 844)
     find("#invoice-number-preview").click
     assert_equal true, find("#invoice-number-editor").evaluate_script("this.scrollWidth <= this.clientWidth")
-    assert_equal true, page.evaluate_script("document.documentElement.scrollWidth <= innerWidth")
+    assert_no_horizontal_overflow
     page.save_screenshot(Rails.root.join("tmp/screenshots/number-formatter-mobile.png"))
     find("#invoice-number-editor-title").click
     assert_selector "#invoice-number-editor[open]"
@@ -1264,7 +1268,7 @@ class InvoiceFormTest < ApplicationSystemTestCase
     click_button "Festschreiben"
     assert_selector ".print-invoice__title h1", text: "ANZ-#{Date.current.year}-0001", visible: :all
     original = Invoice.order(:id).last
-    accept_confirm { click_button "Rechnung stornieren und korrigieren" }
+    accept_decision { click_button "Rechnung stornieren und korrigieren" }
     assert_selector "h1", text: "Korrekturrechnung erstellen"
     assert_equal "ST-#{Date.current.year}-0002", original.reload.cancellation.invoice_number
     assert_equal InvoiceNumber::DEFAULT_FORMAT, original.cancellation.invoice_number_format
@@ -1461,6 +1465,7 @@ class InvoiceFormTest < ApplicationSystemTestCase
     click_button "Vorschau"
     assert_selector "dialog.invoice-preview-dialog[open]"
     assert_equal windows, page.driver.browser.window_handles.size
+    assert_selector "#invoice-preview-frame[data-frame-ready][aria-busy=false]"
     within_frame("invoice-preview-frame") do
       assert_selector ".invoice-pages:not(.invoice-pages--rendering) .pagedjs_page"
       assert_no_selector ".site-header"
@@ -1525,10 +1530,10 @@ class InvoiceFormTest < ApplicationSystemTestCase
     assert_field line_id("description"), with: "Beratung"
     assert_field "invoice_payment_due_on_display", with: ""
     assert_nil InvoiceDraft.active.sole.data["payment_due_on"]
-    dismiss_confirm { click_button "Verwerfen" }
+    dismiss_decision { click_button "Verwerfen" }
     assert_field "invoice_buyer_name", with: "Testkunde GmbH"
     assert_equal 1, InvoiceDraft.active.count
-    accept_confirm { click_button "Verwerfen" }
+    accept_decision { click_button "Verwerfen" }
     assert_current_path invoices_path
     assert_no_selector ".invoice-draft-card"
     assert_equal 0, InvoiceDraft.active.count
@@ -1583,11 +1588,11 @@ class InvoiceFormTest < ApplicationSystemTestCase
         })()
       JS
       assert_no_selector "button[aria-label='Verwerfen'] span"
-      dismiss_confirm("Entwurf wirklich verwerfen? Die gespeicherten Angaben gehen dabei verloren.") { click_button "Verwerfen" }
-      assert_equal 1, InvoiceDraft.active.count
-      assert_selector ".invoice-draft-card__link"
-      accept_confirm { click_button "Verwerfen" }
     end
+    dismiss_decision("Entwurf wirklich verwerfen? Die gespeicherten Angaben gehen dabei verloren.") { click_button "Verwerfen" }
+    assert_equal 1, InvoiceDraft.active.count
+    assert_selector ".invoice-draft-card__link"
+    accept_decision { click_button "Verwerfen" }
     assert_current_path invoices_path
     assert_no_selector ".invoice-draft-card"
     assert_equal 0, InvoiceDraft.active.count
@@ -1772,7 +1777,7 @@ class InvoiceFormTest < ApplicationSystemTestCase
     fill_invoice
     fill_in line_id("unit_price"), with: "0"
     count = Invoice.count
-    dismiss_confirm(/0 €/) { click_button "Festschreiben" }
+    dismiss_decision(/0 €/) { click_button "Festschreiben" }
     assert_selector "form.invoice-form"
     assert_equal count, Invoice.count
     click_button "Vorschau"
@@ -1784,7 +1789,7 @@ class InvoiceFormTest < ApplicationSystemTestCase
       assert_no_text "Bitte überweise"
     end
     click_button "Vorschau schließen"
-    accept_confirm(/0 €/) { click_button "Festschreiben" }
+    accept_decision(/0 €/) { click_button "Festschreiben" }
     assert_current_path %r{\A/rechnungen/\d+\z}
     assert_equal count + 1, Invoice.count
     assert_equal 0, Invoice.order(:id).last.total
@@ -1945,7 +1950,7 @@ class InvoiceFormTest < ApplicationSystemTestCase
       assert_selector "[data-invoice-draft-target=status]", text: "Entwurf gespeichert"
       assert_current_path %r{\A/rechnungen/entwuerfe/\d+/bearbeiten\z}
       assert_equal 2, InvoiceDraft.active.count
-      accept_confirm { click_button "Verwerfen" }
+      accept_decision { click_button "Verwerfen" }
       assert_current_path invoices_path
       assert_text "Testkunde GmbH"
       assert_no_text "Zweiter Entwurf"
@@ -2351,9 +2356,5 @@ class InvoiceFormTest < ApplicationSystemTestCase
 
   def line_id(attribute, index = 0)
     "invoice_invoice_lines_attributes_#{index}_#{attribute}"
-  end
-
-  def assert_no_horizontal_overflow
-    assert page.evaluate_script("document.documentElement.scrollWidth <= innerWidth"), "Das Formular ist breiter als der Bildschirm"
   end
 end

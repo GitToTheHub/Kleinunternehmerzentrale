@@ -1,3 +1,4 @@
+import { confirmAction } from "confirm_dialog"
 import { Controller } from "@hotwired/stimulus"
 
 const AUTOSAVE_HINT = "Entwurf wird automatisch gespeichert"
@@ -95,7 +96,7 @@ export default class extends Controller {
   async discard(event) {
     event.preventDefault()
     if (this.leaving) return
-    if ((this.hasContent || this.persistedValue) && !window.confirm("Entwurf wirklich verwerfen? Die gespeicherten Angaben gehen dabei verloren.")) return
+    if ((this.hasContent || this.persistedValue) && !await confirmAction("Entwurf wirklich verwerfen? Die gespeicherten Angaben gehen dabei verloren.", true)) return
     this.leaving = true
     this.discarding = true
     this.skipSaveOnLeave = true

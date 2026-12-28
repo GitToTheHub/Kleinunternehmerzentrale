@@ -9,7 +9,8 @@ let confirmDeletion = true
 let saveSucceeds = true
 let fetchWait
 const source = readFileSync(new URL("../../app/javascript/controllers/invoice_draft_controller.js", import.meta.url), "utf8")
-const InvoiceDraft = runInNewContext(source.replace(/^import .*\n/, "").replace("export default class", "globalThis.InvoiceDraft = class") + "\nInvoiceDraft", {
+const InvoiceDraft = runInNewContext(source.replace(/^import .*\n/gm, "").replace("export default class", "globalThis.InvoiceDraft = class") + "\nInvoiceDraft", {
+  confirmAction: async () => confirmDeletion,
   cancelAnimationFrame() {},
   requestAnimationFrame(callback) { callback(); return 1 },
   Controller: class {}, AbortController, FormData: class { constructor(element) { this.element = element } },
@@ -18,7 +19,7 @@ const InvoiceDraft = runInNewContext(source.replace(/^import .*\n/, "").replace(
   setTimeout(callback, delay) { listeners.timer = callback; listeners.delay = delay; return 1 },
   fetch: async (url, options) => { requests.push({ ...options, url }); await fetchWait; return { ok: saveSucceeds, json: async () => ({ draft_id: 10, save_url: "/rechnungen/entwuerfe/10", delete_url: "/rechnungen/entwuerfe/10", edit_url: "/rechnungen/entwuerfe/10/bearbeiten", preview_url: "/rechnungen/entwuerfe/10/vorschau" }) } },
   window: {
-    confirm() { return confirmDeletion },
+
     location: { assign(url) { listeners.destination = url } },
     history: { replaceState(_state, _title, url) { listeners.url = url } },
     addEventListener(name, callback) { listeners[name] = callback },

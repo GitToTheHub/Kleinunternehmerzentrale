@@ -50,6 +50,6 @@ class EuerPositionsSystemTest < ApplicationSystemTestCase
     assert_selector "#expense-area-cards input[value='Telefon, Internet und EDV']"
     page.save_screenshot(Rails.root.join("tmp/screenshots/expense-cards.png"))
     page.driver.browser.manage.window.resize_to(390, 844)
-    assert page.evaluate_script("document.documentElement.scrollWidth <= window.innerWidth")
+    assert_no_horizontal_overflow
   end
 end

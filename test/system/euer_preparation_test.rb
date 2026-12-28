@@ -33,7 +33,7 @@ class EuerPreparationSystemTest < ApplicationSystemTestCase
     assert_selector "h1", text: "Buchung erfassen"
     page.current_window.resize_to(390, 1000)
     visit prepare_euer_bookkeeping_entries_path(year: 2026)
-    assert page.evaluate_script("document.documentElement.scrollWidth <= innerWidth")
+    assert_no_horizontal_overflow
     page.save_screenshot(Rails.root.join("tmp/screenshots/euer-preparation-check-mobile.png"))
   ensure
     page.current_window.resize_to(1400, 1100)

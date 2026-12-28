@@ -172,7 +172,7 @@ class EuerBookkeepingTest < ApplicationSystemTestCase
     assert_text "Zeile 34"
     page.save_screenshot(Rails.root.join("tmp/screenshots/euer-2026-desktop.png"))
     page.driver.browser.manage.window.resize_to(390, 1000)
-    assert_equal false, page.evaluate_script("document.documentElement.scrollWidth > innerWidth"), "page should fit mobile viewport"
+    assert_no_horizontal_overflow
     page.save_screenshot(Rails.root.join("tmp/screenshots/euer-2026-mobile.png"))
   end
 

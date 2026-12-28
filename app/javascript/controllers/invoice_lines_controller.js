@@ -1,3 +1,4 @@
+import { scrollToContext } from "scroll_to_context"
 import { Controller } from "@hotwired/stimulus"
 import { parsePrice, formatPrice } from "price_input"
 
@@ -83,7 +84,10 @@ export default class extends Controller {
     const row = event.currentTarget.closest("[data-invoice-lines-target='row']")
     if (this.rowTargets.length <= 1) return this.reset(row)
 
+    const index = this.rowTargets.indexOf(row)
+    const remaining = this.rowTargets[index - 1] || this.rowTargets[index + 1]
     row.remove()
+    scrollToContext(this.field(remaining, "description"), { onlyIfNeeded: true, alignment: "center" })
     this.renumber()
     this.updateTotal()
     this.element.dispatchEvent(new Event("input", { bubbles: true }))

@@ -2,15 +2,10 @@
 
 <main>
   <h1>Konto anlegen</h1>
-  <p>Mit einem Konto bleiben deine Daten dauerhaft gespeichert und du erreichst sie auch auf anderen Geräten. Alles, was du bisher eingegeben hast, wird automatisch übernommen.</p>
-
-  <% if @workspace&.errors&.any? %>
-    <div class="flash-message flash-message--alert" role="alert">
-      <% @workspace.errors.full_messages.each do |message| %><div><%= message %></div><% end %>
-    </div>
-  <% end %>
+  <p>Mit einem bestätigten Konto bleiben deine Daten bis zur Löschung gespeichert und du erreichst sie auch auf anderen Geräten. Alles, was du bisher eingegeben hast, wird automatisch übernommen.</p>
 
   <%= form_with url: account_path, method: :post, class: "account-form", data: { turbo: false } do %>
+    <%= render "shared/form_feedback", summary: true, errors: @workspace&.errors %>
     <div class="field">
       <label for="email">E-Mail-Adresse</label>
       <input type="email" id="email" name="email" value="<%= params[:email] %>" autocomplete="email" required>
@@ -24,7 +19,7 @@
       <label for="password_confirmation">Passwort wiederholen</label>
       <input type="password" id="password_confirmation" name="password_confirmation" autocomplete="new-password" required>
     </div>
-    <p><small>Wir nutzen deine E-Mail-Adresse nur für die Anmeldung. Mehr dazu in der <%= link_to "Datenschutzerklärung", datenschutz_path %>.</small></p>
+    <p><small>Wir nutzen deine E-Mail-Adresse für Anmeldung, Bestätigung und das Zurücksetzen deines Passworts. Lies die <%= link_to "Hinweise zur Nutzung", nutzung_path %> und die <%= link_to "Datenschutzerklärung", datenschutz_path %>.</small></p>
     <p><%= button_tag button_label("Konto anlegen", icon: :user_add), type: "submit", name: "commit", value: "Konto anlegen", class: "button button--primary", data: { disable_with: false } %></p>
   <% end %>
 

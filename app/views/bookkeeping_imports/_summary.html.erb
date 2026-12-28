@@ -10,6 +10,7 @@
 </dl>
 <% if @token.present? %>
   <%= form_with model: @import, url: preview_bookkeeping_imports_path do |form| %>
+    <%= render "shared/form_feedback", errors: @import.errors %>
     <%= hidden_field_tag :review_token, @token %>
     <div class="form-grid">
       <div class="field"><%= form.label :covered_through, "Stichtag der Übernahme prüfen" %><%= render "shared/date_picker", form: form, attribute: :covered_through, required: true %><small>Die Beträge bleiben unverändert. Der Stichtag muss zu dem Zeitraum passen, den diese Beträge vollständig abdecken.</small></div>

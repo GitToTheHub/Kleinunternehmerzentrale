@@ -1,0 +1,17 @@
+<% messages = errors ? errors.to_hash.transform_values(&:to_sentence) : {} %>
+<%= tag.span hidden: true, data: {
+  controller: "form-errors validation-scroll",
+  form_errors_messages_value: messages,
+  track_unsaved: (true if local_assigns[:track]),
+  unsaved_initial: (true if messages.any?)
+} %>
+<% if local_assigns[:summary] && errors&.any? %>
+  <div class="form-errors" role="alert" data-form-error-summary>
+    <p>Bitte prüfe diese Angaben</p>
+    <ul>
+      <% errors.each do |error| %>
+        <li data-form-error-attribute="<%= error.attribute %>"><%= error.full_message %></li>
+      <% end %>
+    </ul>
+  </div>
+<% end %>

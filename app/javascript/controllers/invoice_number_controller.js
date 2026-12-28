@@ -44,7 +44,7 @@ export default class extends Controller {
     event?.preventDefault()
     this.editorTarget.close()
     this.closed()
-    this.numberTarget.focus()
+    this.numberTarget.focus({ preventScroll: true })
   }
 
   startBackdropClick(event) {

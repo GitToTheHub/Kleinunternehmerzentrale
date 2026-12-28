@@ -1,24 +1,14 @@
 require "test_helper"
+require_relative "support/vereins_ui"
 require "selenium-webdriver"
 
 Selenium::WebDriver.logger.level = :warn
 
-# Chrome 158 lehnt Capybaras Storage-Reset mit origin: "*" ab.
-# In diesem Fall den Browser beenden: Die nächste Sitzung startet ohne alte Daten.
-module ChromeResetCompatibility
-  def reset!
-    super
-  rescue Selenium::WebDriver::Error::InvalidArgumentError => error
-    raise unless error.message.include?("* is not a valid URL")
-
-    quit
-    options.delete(:http_client)
-  end
-end
-
-Capybara::Selenium::Driver::ChromeDriver.prepend(ChromeResetCompatibility)
+require_relative "support/chrome_test_storage_reset"
 
 class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
+  include VereinsUi
+
   selenium_options = {}
   if ENV["SELENIUM_REMOTE_URL"].present?
     selenium_options[:browser] = :remote
@@ -41,9 +31,54 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
       # Remote WebDriver must not treat text matching a local directory (e.g. TEST) as a file upload.
       page.driver.browser.file_detector = ->((filename, *)) { filename if File.file?(filename) }
     end
+    # Wie im Vereinsmanagement pro Test nur den Test-Origin leeren und den Tab wechseln.
+    driver = page.driver
+    if Gem::Version.new(Capybara::VERSION) <= Gem::Version.new("3.40.0") && driver.browser.capabilities.browser_version.to_i >= 158
+      driver.singleton_class.prepend(ChromeTestStorageReset) unless driver.is_a?(ChromeTestStorageReset)
+      driver.test_origin = Capybara.app_host || page.server.base_url
+    end
     page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
+    page.driver.browser.execute_cdp("Emulation.setTouchEmulationEnabled", enabled: false)
     page.driver.browser.execute_cdp("Emulation.setEmulatedMedia", features: [])
     page.current_window.resize_to(1400, 1100)
+  end
+
+  # Die Importmap kann Controller erst nach dem sichtbaren HTML laden.
+  def visit(...)
+    super.tap do
+      wait_for_page_controllers
+      click_button "Ohne Vorschläge" if page.has_selector?("dialog[data-address-permission-target][open]", wait: 0)
+    end
+  end
+
+  # Laufende Scrollbewegungen nach Seitenwechsel oder Fehlerfokus vor dem Selenium-Klick beenden.
+  def click_centered_button(label)
+    button = find_button(label)
+    button.execute_script("this.scrollIntoView({block: 'center', behavior: 'instant'})")
+    button.assert_matches_selector("button", obscured: false)
+    button.click
+  end
+
+  def accept_decision(message = nil, &action)
+    answer_decision(message, ".button--primary, .button--danger", &action)
+  end
+
+  def dismiss_decision(message = nil, &action)
+    answer_decision(message, "[data-dialog-safe-action]", &action)
+  end
+
+  def answer_decision(message, selector)
+    yield
+    within "dialog.confirm-dialog[open]" do
+      assert_text message if message
+      find(selector).click
+    end
+    assert_no_selector "dialog.confirm-dialog[open]"
+  end
+
+  def assert_no_horizontal_overflow
+    width, viewport = page.evaluate_script("[document.documentElement.scrollWidth, window.innerWidth]")
+    assert_operator width, :<=, viewport, "Die Seite ist #{width} px breit, der sichtbare Bereich nur #{viewport} px."
   end
 
   def expense_position(key, _year = nil)

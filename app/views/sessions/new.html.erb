@@ -5,6 +5,7 @@
   <p>Melde dich an, um auf deine gespeicherten Rechnungen zuzugreifen.</p>
 
   <%= form_with url: session_path, method: :post, class: "account-form", data: { turbo: false } do %>
+    <%= render "shared/form_feedback", errors: nil %>
     <div class="field">
       <label for="email">E-Mail-Adresse</label>
       <input type="email" id="email" name="email" value="<%= params[:email] %>" autocomplete="email" required>

@@ -76,7 +76,7 @@ class BookkeepingImportsSystemTest < ApplicationSystemTestCase
     page.execute_script("arguments[0].scrollIntoView({block: 'start', behavior: 'instant'})", find("tr[data-euer-line='12']"))
     page.save_screenshot(Rails.root.join("tmp/screenshots/complete-euer-desktop.png"))
     page.current_window.resize_to(390, 844)
-    assert page.evaluate_script("document.documentElement.scrollWidth <= innerWidth")
+    assert_no_horizontal_overflow
     page.execute_script("arguments[0].scrollIntoView({block: 'start', behavior: 'instant'})", find("tr[data-euer-line='12']"))
     page.save_screenshot(Rails.root.join("tmp/screenshots/complete-euer-mobile.png"))
     page.current_window.resize_to(1400, 1100)
@@ -88,7 +88,7 @@ class BookkeepingImportsSystemTest < ApplicationSystemTestCase
     assert_selector "html" do
       page.evaluate_script("Boolean(window.Turbo?.session?.started)")
     end
-    accept_confirm do
+    accept_decision do
       click_button "Übernahme entfernen"
     end
     assert_text "Die Übernahme wurde entfernt"
@@ -114,14 +114,14 @@ class BookkeepingImportsSystemTest < ApplicationSystemTestCase
     select "CSV mit EÜR-Summen hochladen", from: "Wie möchtest du die Summen übernehmen?"
     assert_selector "input[type=file]:enabled:required"
     assert_no_selector "#import_amount_income_small"
-    assert page.evaluate_script("document.documentElement.scrollWidth <= innerWidth")
+    assert_no_horizontal_overflow
     select "Summen aus meiner EÜR eintragen", from: "Wie möchtest du die Summen übernehmen?"
     assert_selector "#import_amount_income_small:enabled"
     assert_no_selector "input[type=file]"
     assert_field "import_amount_income_small", with: "123,45"
     page.execute_script("arguments[0].scrollIntoView({block: 'start', behavior: 'instant'})", find("label[for=import_amount_income_small]"))
     page.save_screenshot(Rails.root.join("tmp/screenshots/euer-import-original-labels-mobile.png"))
-    assert page.evaluate_script("document.documentElement.scrollWidth <= innerWidth")
+    assert_no_horizontal_overflow
   ensure
     page.current_window.resize_to(1440, 1100)
   end
