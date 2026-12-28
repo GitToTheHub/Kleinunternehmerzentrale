@@ -2,7 +2,9 @@ require "application_system_test_case"
 
 class InvoiceFormTest < ApplicationSystemTestCase
   test "Dezemberrechnung erscheint erst mit der Januarzahlung in der EÜR" do
-    page.driver.browser.execute_cdp("Emulation.setEmulatedMedia", features: [ { name: "prefers-color-scheme", value: "dark" } ])
+    page.driver.browser.execute_cdp("Emulation.setEmulatedMedia", features: [
+      { name: "prefers-color-scheme", value: "dark" }, { name: "prefers-reduced-motion", value: "reduce" }
+    ])
     resize_browser(390, 900)
     fill_invoice
     fill_in "invoice_issued_on_display", with: "17.12.2026"
@@ -28,7 +30,11 @@ class InvoiceFormTest < ApplicationSystemTestCase
       assert_selector ".bookkeeping-tax-preparation tr", text: /Einnahmen als Kleinunternehmer.*50,00 €/m
       assert_no_horizontal_overflow
       page.save_screenshot(Rails.root.join("tmp/screenshots/euer-januar-dark.png"))
-      click_link "Zur Buchhaltung"
+      back = find_link("Zur Buchhaltung")
+      back.execute_script("this.scrollIntoView({block: 'center', behavior: 'instant'})")
+      back.assert_matches_selector("a", obscured: false)
+      back.click
+      assert_current_path bookkeeping_entries_path(year: 2027)
       assert_selector "h2", text: "Deine Übersicht 2027"
       wait_for_page_controllers
       select "2026", from: "Kalenderjahr"
