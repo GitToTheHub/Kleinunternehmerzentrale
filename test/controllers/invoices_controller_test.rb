@@ -1,5 +1,22 @@
 require "test_helper"
 class InvoicesControllerTest < ActionDispatch::IntegrationTest
+  test "bestehende Entwürfe mit früherem Assistenten-Token lassen sich weiterbearbeiten" do
+    workspace = Workspace.create!(email: "entwurf@example.test", password: "sicheres-testpasswort")
+    draft = workspace.invoice_drafts.create!(form_token: "assistant-#{SecureRandom.uuid}", data: invoice_params_for("Musterfirma"))
+    post session_url, params: { email: workspace.email, password: "sicheres-testpasswort" }
+    get invoices_url
+    assert_select "a[href=?]", edit_draft_invoices_path(draft_id: draft.id)
+    get edit_draft_invoices_url(draft_id: draft.id)
+    assert_response :success
+    assert_select "#invoice_buyer_name[value=?]", "Musterfirma"
+    assert_no_difference "InvoiceDraft.count" do
+      patch save_invoice_draft_invoices_url(draft_id: draft.id), params: { invoice: draft.data.merge("title" => "Überarbeitet") }, as: :json
+      assert_response :success
+    end
+    assert_equal "Überarbeitet", draft.reload.data.fetch("title")
+    assert draft.active?
+  end
+
   test "alte Entwuerfe mit Zusatzpositionen bleiben gespeichert und werden nicht still ohne Zusatzbetrag festgeschrieben" do
     attrs = invoice_params_for("Entwurfskunde")
     patch draft_invoices_url, params: { invoice: attrs }, as: :json
