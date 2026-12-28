@@ -1,0 +1,21 @@
+<% invoices = list == :invoices %>
+<details class="list-filter no-print" data-list-filter-target="panel" hidden>
+  <summary><%= button_icon(:search) %> <%= invoices ? "Rechnungen" : "Buchungen" %> durchsuchen und filtern</summary>
+  <p><small><%= invoices ? "Die Suche umfasst ausgestellte Rechnungen. Entwürfe bleiben sichtbar." : "Der Filter gilt für Einzelbuchungen. Jahressummen und automatische Geldbewegungen bleiben unverändert." %></small></p>
+  <div class="list-filter__fields" data-action="input->list-filter#apply change->list-filter#apply">
+    <label class="field"><%= invoices ? "Kunde oder Rechnungsnummer" : "Beschreibung oder Belegnummer" %>
+      <input type="search" autocomplete="off" data-list-filter-target="query">
+    </label>
+    <label class="field"><%= invoices ? "Rechnungsart" : "Buchungsart" %>
+      <select data-list-filter-target="kind"><option value="">Alle Arten</option><%= options_for_select((invoices ? StagedInvoice::BILLING_KINDS : BookkeepingEntry::KINDS).invert) %></select>
+    </label>
+    <label class="field"><%= invoices ? "Zahlungsstatus" : "Zahlungsart" %>
+      <select data-list-filter-target="status"><option value="">Alle</option><%= options_for_select(invoices ? { "Bezahlt" => "paid", "Offen" => "open", "Storniert und Stornorechnungen" => "cancelled", "Kein Zahlbetrag" => "zero" } : { "Geschäftskonto" => "business", "Privatkonto" => "private", "Bargeld" => "cash" }) %></select>
+    </label>
+    <label class="field">Von<input type="date" data-list-filter-target="from"></label>
+    <label class="field">Bis<input type="date" data-list-filter-target="until"></label>
+    <label class="field">Betrag<input inputmode="decimal" placeholder="0,00" data-list-filter-target="amount"></label>
+  </div>
+  <button type="button" class="button button--secondary" data-action="list-filter#reset"><%= button_label("Filter zurücksetzen", icon: :undo) %></button>
+</details>
+<p role="status" data-list-filter-target="count" hidden></p>

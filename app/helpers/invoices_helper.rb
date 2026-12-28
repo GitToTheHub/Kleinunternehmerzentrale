@@ -1,4 +1,10 @@
 module InvoicesHelper
+  def invoice_filter_status(invoice)
+    return "cancelled" if invoice.cancellation? || invoice.cancellation
+    return "zero" if invoice.payment_total.zero?
+
+    invoice.payment_received? ? "paid" : "open"
+  end
   def invoice_order_payment_summary(invoice)
     return unless invoice.staged_invoice? && !invoice.cancellation? && !invoice.cancellation && invoice.order_total
 

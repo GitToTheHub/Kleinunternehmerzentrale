@@ -1,5 +1,5 @@
 <% content_for :title, "Meine Buchhaltung" %>
-<main>
+<main data-controller="list-filter" data-list-filter-scope-value="bookkeeping_entries-<%= current_workspace&.id %>-<%= @year %>" data-action="turbo:before-render@document->list-filter#remember">
   <h1>Meine Buchhaltung</h1>
   <%= form_with url: bookkeeping_entries_path, method: :get, class: "bookkeeping-year-filter", data: { controller: "auto-submit", action: "change->auto-submit#submit" } do |form| %>
     <div class="field"><%= form.label :year, "Kalenderjahr" %><%= form.select :year, @available_years, { selected: @year, include_blank: false } %></div>
@@ -17,6 +17,7 @@
   <h2>Erfasste Buchungen <%= @year %></h2>
   <p><%= link_to "Buchungsverlauf ansehen", history_bookkeeping_entries_path %></p>
   <p>Privat bezahlte betriebliche Kosten werden automatisch auch als Einlage berücksichtigt. Solche Geldbewegungen erscheinen mit einem Link zu ihrer Quelle; du brauchst sie nur einmal zu erfassen.</p>
+  <%= render "shared/list_filter", list: :bookkeeping_entries if @report.entries.any? %>
   <% BookkeepingEntriesHelper::BOOKING_ACTIONS.each do |kind, action| %>
     <section id="<%= kind %>">
       <h2><%= action.fetch(:title) %></h2>

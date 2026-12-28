@@ -7,6 +7,8 @@ sie ersetzt keine steuerliche Prüfung des eigenen Geschäftsfalls.
 
 ## Funktionen
 
+- Filter für Rechnungen und Buchungen, Verlauf für Änderungen an Einzelbuchungen.
+
 - Rechnungen mit Entwürfen, Vorschau, Druck/PDF, XRechnung sowie Storno/Korrektur.
 - Angebote, Aufträge, Anzahlungs-, Abschlags- und Schlussrechnungen.
 - Kunden, Stundensätze und deutsche Datumseingabe; Entwürfe geräteübergreifend

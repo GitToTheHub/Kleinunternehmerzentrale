@@ -1,4 +1,4 @@
-<main>
+<main data-controller="list-filter" data-list-filter-scope-value="invoices-<%= current_workspace&.id %>-<%= @year %>" data-action="turbo:before-render@document->list-filter#remember">
   <h1>Deine Rechnungen</h1>
   <p>Erstelle eine Rechnung zum Ausdrucken oder lade sie auf Wunsch als strukturierte XRechnung herunter.</p>
 
@@ -12,6 +12,7 @@
     <%= link_to button_label("E-Rechnung ansehen", icon: :document), e_invoice_viewer_path, class: "button button--secondary" %>
   </div>
 
+  <%= render "shared/list_filter", list: :invoices if @invoices.any? %>
   <div class="invoice-list">
   <% @invoice_drafts.each do |draft| %>
     <% draft_invoice = OrderInvoicePreparation.new(draft.workspace, draft.data).call %>
@@ -51,7 +52,9 @@
 
       <% @invoices.each do |invoice| %>
         <% billing = @billing_overview[invoice.id] %>
-        <div id="<%= dom_id(invoice) %>" class="invoice-list__item" data-invoice-id="<%= invoice.id %>" data-controller="record-link" data-action="click->record-link#open">
+        <div id="<%= dom_id(invoice) %>" class="invoice-list__item" data-invoice-id="<%= invoice.id %>"
+          data-list-filter-target="row" data-search="<%= [invoice.invoice_number, invoice.buyer_name, invoice.title].join(" ") %>"
+          data-date="<%= invoice.issued_on %>" data-kind="<%= invoice.billing_kind %>" data-status="<%= invoice_filter_status(invoice) %>" data-amount="<%= invoice.payment_total %>" data-controller="record-link" data-action="click->record-link#open">
           <div class="invoice-list__labels">
             <% if invoice.staged_invoice? %><span class="invoice-list__label"><%= invoice.billing_label %></span><% end %>
             <% if invoice.corrected_invoice %><span class="invoice-list__label">Korrekturrechnung</span><% end %>

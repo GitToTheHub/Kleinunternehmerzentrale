@@ -54,6 +54,37 @@ class InvoicePaymentsSystemTest < ApplicationSystemTestCase
     end
   end
 
+  test "Suche bleibt beim Rückweg erhalten und filtert nur Buchungszeilen" do
+    page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: 390, height: 844, deviceScaleFactor: 1, mobile: true)
+    visit invoices_path
+    find(".list-filter summary").click
+    fill_in "Kunde oder Rechnungsnummer", with: "keine Treffer"
+    assert_no_selector ".invoice-list__item"
+    fill_in "Kunde oder Rechnungsnummer", with: "zahlungskunde"
+    select "Offen", from: "Zahlungsstatus"
+    fill_in "Betrag", with: "100,00"
+    assert_no_horizontal_overflow
+    click_link @invoice.invoice_number
+    click_link "Alle Rechnungen"
+    assert_no_selector "html[data-turbo-preview]", visible: :all
+    assert_field "Kunde oder Rechnungsnummer", with: "zahlungskunde"
+    assert_selector ".invoice-list__item", count: 1
+    click_button "Filter zurücksetzen"
+    assert_field "Betrag", with: ""
+
+    visit bookkeeping_entries_path
+    find(".list-filter summary").click
+    fill_in "Beschreibung oder Belegnummer", with: "fehlt"
+    assert_no_selector ".bookkeeping-entries-table"
+    assert_selector ".bookkeeping-overview"
+    fill_in "Beschreibung oder Belegnummer", with: "Start"
+    assert_selector ".bookkeeping-entries-table"
+    find_link("Buchungsverlauf ansehen").send_keys(:enter)
+    assert_selector "h1", text: "Buchungsverlauf"
+    assert_text "Erfasst"
+    assert_no_horizontal_overflow
+  end
+
   test "Kalendertag im Zahlungsdialog wird in das Zahlungsdatum uebernommen" do
     visit invoice_path(@invoice)
     click_link "Als bezahlt markieren"
