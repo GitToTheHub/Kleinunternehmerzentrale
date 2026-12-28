@@ -10,13 +10,7 @@ class InvoiceLine < ApplicationRecord
     super(value)
   end
 
-  UNIT_CODES = {
-    "C62" => "Stück",
-    "HUR" => "Stunde",
-    "DAY" => "Tag",
-    "MON" => "Monat",
-    "LS" => "Pauschal"
-  }.freeze
+  UNIT_CODES = StandardUnits::LABELS.slice(*%w[C62 HUR DAY MON ANN LS]).freeze
 
   TAX_RATES = [ 19, 7 ].freeze
 
@@ -26,13 +20,15 @@ class InvoiceLine < ApplicationRecord
 
   COPIED_ATTRIBUTES = %w[description details quantity unit_price unit_code tax_rate].freeze
 
-  PLURALS = { "HUR" => "Stunden", "DAY" => "Tage", "MON" => "Monate" }.freeze
+  PLURALS = StandardUnits::PLURALS
 
   validates :description, presence: true
   validates :quantity, numericality: { other_than: 0, greater_than_or_equal_to: -999_999_999.999, less_than_or_equal_to: 999_999_999.999 }
   validate :quantity_sign_matches_invoice_type
   validates :unit_price, numericality: { greater_than_or_equal_to: 0, less_than_or_equal_to: 9_999_999_999.99 }
-  validates :unit_code, inclusion: { in: UNIT_CODES.keys }
+  validate do
+    errors.add(:unit_code, :inclusion) unless StandardUnits::LABELS.key?(unit_code) || custom_unit
+  end
   validate :tax_rate_allowed
   before_validation :clean_details
   before_validation :normalize_flat_rate_quantity
@@ -75,8 +71,15 @@ class InvoiceLine < ApplicationRecord
     tax_rate.to_d.to_i
   end
 
+  def custom_unit
+    invoice&.workspace&.custom_units&.[](unit_code) unless StandardUnits::LABELS.key?(unit_code)
+  end
+
   def unit_label
-    quantity == 1 ? UNIT_CODES.fetch(unit_code) : PLURALS.fetch(unit_code, UNIT_CODES.fetch(unit_code))
+    if (unit = custom_unit)
+      return unit.fetch(quantity&.abs == 1 ? "name" : "plural")
+    end
+    quantity&.abs == 1 ? StandardUnits::LABELS.fetch(unit_code) : PLURALS.fetch(unit_code, StandardUnits::LABELS.fetch(unit_code))
   end
 
   def line_total

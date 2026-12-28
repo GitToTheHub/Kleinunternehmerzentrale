@@ -68,9 +68,9 @@ export default class extends Controller {
   updateUnit() {
     const flat = this.unitTarget.value === "LS"
     this.hourIconTarget.hidden = this.unitTarget.value !== "HUR"
-    this.quantityIconTarget.hidden = ["HUR", "C62", "DAY", "MON"].includes(this.unitTarget.value)
+    this.quantityIconTarget.hidden = ["HUR", "C62", "DAY", "MON", "ANN"].includes(this.unitTarget.value)
     this.packagesIconTarget.hidden = this.unitTarget.value !== "C62"
-    this.calendarIconTarget.hidden = !["DAY", "MON"].includes(this.unitTarget.value)
+    this.calendarIconTarget.hidden = !["DAY", "MON", "ANN"].includes(this.unitTarget.value)
     this.priceHelpTarget.hidden = !flat
     if (flat) this.priceTarget.setAttribute("aria-describedby", this.priceHelpTarget.id)
     else this.priceTarget.removeAttribute("aria-describedby")
@@ -78,7 +78,8 @@ export default class extends Controller {
     this.quantityTarget.disabled = flat
     this.quantityTarget.required = !flat
     if (flat && this.quantityTarget.value !== "1") this.setValue(this.quantityTarget, "1")
-    this.quantityLabelTarget.textContent = ({ HUR: "Stunden", DAY: "Tage", MON: "Monate" })[this.unitTarget.value] || "Menge"
+    const plurals = JSON.parse(this.element.closest("[data-unit-plurals]").dataset.unitPlurals)
+    this.quantityLabelTarget.textContent = plurals[this.unitTarget.value] || "Menge"
     this.priceLabelTarget.textContent = flat ? "Pauschalpreis" : `Preis pro ${this.unitTarget.selectedOptions[0].textContent}`
   }
 

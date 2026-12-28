@@ -8,7 +8,8 @@ class WorkflowsControllerTest < ActionDispatch::IntegrationTest
       get new_invoice_path
       assert_select "nav a", text: "Einstellungen", count: 0
       assert_select "#billing-units[popover]"
-      assert_select "#billing-units input[type='checkbox'][checked]", count: InvoiceLine::UNIT_CODES.size
+      assert_select "#billing-units input[type='checkbox']", count: 0
+      assert_select "#billing-units .billing-unit-list button", count: InvoiceLine::UNIT_CODES.size
       assert_select "select#invoice_currency"
       assert_select "select#invoice_buyer_country"
       assert_select "select#invoice_invoice_lines_attributes_0_unit_code option:not([value=''])", count: InvoiceLine::UNIT_CODES.size
@@ -29,6 +30,58 @@ class WorkflowsControllerTest < ActionDispatch::IntegrationTest
     get new_invoice_path
     assert_select "select#invoice_invoice_lines_attributes_0_unit_code option:not([value=''])", count: 1
     assert_select "select#invoice_currency"
+  end
+
+  test "eigene Einheiten sind auf den Arbeitsbereich beschränkt und doppelte Namen werden abgelehnt" do
+    patch workflow_path, params: { workflow: { units: [ "HUR" ], name: " Wartungspaket " } }, as: :json
+    assert_response :success
+    code = response.parsed_body.fetch("custom_units").keys.sole
+    workspace = Workspace.order(:id).last
+    assert_equal "Wartungspaket", workspace.invoice_units.fetch(code)
+    assert_equal "Wartungspaket", workspace.workflow.dig("custom_units", code, "plural")
+    other = workspaces(:one)
+    assert_not other.invoice_units.key?(code)
+    line = other.invoices.new.invoice_lines.build(unit_code: code)
+    line.valid?
+    assert line.errors[:unit_code].any?
+    [ "wartungspaket", "a" * 33, "<script>" ].each do |name|
+      patch workflow_path, params: { workflow: { units: [ "HUR" ], name: name } }, as: :json
+      assert_response :unprocessable_entity
+    end
+    assert_equal [ "HUR", code ], workspace.reload.invoice_units.keys
+  end
+
+  test "Standardcodes, deutsche Bezeichnungen und Kürzel aktivieren dieselbe Einheit" do
+    get workflow_path, as: :json
+    assert_response :success
+    assert_includes response.parsed_body.dig("MTK", "terms"), "m²"
+    assert_not response.parsed_body.key?("ZZ")
+    { "Jahre" => "ANN", "m²" => "MTK", "kg" => "KGM", "Woche" => "WEE", "kmt" => "KMT", "pallet" => "XPX" }.each do |name, code|
+      patch workflow_path, params: { workflow: { name: name, units: [ code ] } }, as: :json
+      assert_response :success
+      assert_equal({ "units" => [ code ] }, response.parsed_body)
+    end
+    patch workflow_path, params: { workflow: { name: "Stk" } }, as: :json
+    assert_response :unprocessable_entity
+    assert_match "Mehrere Einheiten", response.parsed_body.fetch("error")
+    patch workflow_path, params: { workflow: { units: [ "ZZ" ] } }, as: :json
+    assert_response :unprocessable_entity
+  end
+
+  test "einzelne Änderungen bleiben beim Wechsel zwischen Formularen erhalten" do
+    patch workflow_path, params: { workflow: { operation: "add", code: "MTK" } }, as: :json
+    assert_response :success
+    assert_equal "m²", response.parsed_body.dig("labels", "MTK")
+    patch workflow_path, params: { workflow: { operation: "remove", code: "HUR" } }, as: :json
+    assert_response :success
+    assert_includes response.parsed_body.fetch("units"), "MTK"
+    assert_not_includes response.parsed_body.fetch("units"), "HUR"
+    patch workflow_path, params: { workflow: { operation: "add", code: "ZZ" } }, as: :json
+    assert_response :unprocessable_entity
+    get new_invoice_path
+    assert_select "#billing-units button[value=MTK]"
+    assert_select "#billing-units button[value=HUR]", count: 0
+    assert_select "#billing-units button", text: "Einheiten speichern", count: 0
   end
 
   test "invalid unit selection does not create a workspace" do

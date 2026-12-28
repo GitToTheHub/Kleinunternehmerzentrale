@@ -11,7 +11,7 @@ Rails.application.routes.draw do
 
   # Defines the root path route ("/")
   root "pages#home"
-  resource :workflow, path: "einstellungen", only: %i[edit update]
+  resource :workflow, path: "einstellungen", only: %i[show edit update]
   get "gruendungskosten", to: "pages#gruendungskosten"
   get "gewerbeanmeldung", to: "pages#gewerbeanmeldung"
   get "vorteile", to: "pages#vorteile"

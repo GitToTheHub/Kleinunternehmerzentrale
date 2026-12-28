@@ -5,11 +5,19 @@ class Workspace < ApplicationRecord
   WORKFLOW_DEFAULTS = { "units" => ([ "HUR" ] + (InvoiceLine::UNIT_CODES.keys - [ "HUR" ])).freeze }.freeze
 
   def workflow
-    WORKFLOW_DEFAULTS.merge((workflow_settings || {}).slice("units"))
+    WORKFLOW_DEFAULTS.merge((workflow_settings || {}).slice("units", "custom_units"))
+  end
+
+  def custom_units
+    workflow.fetch("custom_units", {})
+  end
+
+  def available_invoice_units
+    InvoiceLine::UNIT_CODES.merge(StandardUnits::LABELS.slice(*workflow.fetch("units"))).merge(custom_units.transform_values { |unit| unit.fetch("name") })
   end
 
   def invoice_units
-    InvoiceLine::UNIT_CODES.slice(*workflow.fetch("units"))
+    available_invoice_units.slice(*workflow.fetch("units"))
   end
 
   def default_invoice_unit

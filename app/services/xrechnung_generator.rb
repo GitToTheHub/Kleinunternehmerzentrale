@@ -107,14 +107,18 @@ class XrechnungGenerator
   end
 
   def build_line(line, index)
-    item = Zugpferd::Model::Item.new(name: line.description, description: line.details_text)
+    description = line.details_text
+    if (unit = line.custom_unit)
+      description = [ description, "Vereinbarte Einheit: #{unit.fetch("name")}" ].compact_blank.join("\n")
+    end
+    item = Zugpferd::Model::Item.new(name: line.description, description: description)
     item.tax_category = @invoice.standard_taxed? ? "S" : "E"
     item.tax_percent = @invoice.standard_taxed? ? decimal(line.tax_rate_percent) : "0.00"
     price = Zugpferd::Model::Price.new(amount: decimal(line.unit_price))
     Zugpferd::Model::LineItem.new(
       id: index.to_s,
       invoiced_quantity: line.quantity.to_s,
-      unit_code: line.unit_code,
+      unit_code: unit ? "ZZ" : line.unit_code,
       line_extension_amount: decimal(line.line_total),
       item: item,
       price: price

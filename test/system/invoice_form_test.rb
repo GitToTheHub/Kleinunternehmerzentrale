@@ -1073,7 +1073,7 @@ class InvoiceFormTest < ApplicationSystemTestCase
 
   test "Direkte Berechnung funktioniert fuer alle Einheiten ohne Rechnerbutton" do
     within first(".invoice-line") do
-      %w[Stück Stunde Tag Monat].each do |unit|
+      %w[Stück Stunde Tag Monat Jahr].each do |unit|
         select unit, from: line_id("unit_code")
         assert_no_button "Rechner öffnen"
         assert_text "Kommazahlen und Rechenwege sind möglich"

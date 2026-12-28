@@ -103,7 +103,7 @@ class DataExport
   def lines_csv(invoices)
     csv(%w[Rechnungsnummer Beschreibung Menge Einheit Einzelpreis Steuersatz Waehrung],
       invoices.flat_map do |i|
-        i.invoice_lines.map { |l| [ i.invoice_number, l.details_text.presence || l.description, l.quantity, l.unit_code, l.unit_price, l.tax_rate, i.currency ] }
+        i.invoice_lines.map { |l| [ i.invoice_number, l.details_text.presence || l.description, l.quantity, l.custom_unit ? l.unit_label : l.unit_code, l.unit_price, l.tax_rate, i.currency ] }
       end)
   end
 

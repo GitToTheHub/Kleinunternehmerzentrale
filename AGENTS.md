@@ -39,6 +39,7 @@
 - Destruktive Datenbankänderungen und größere Datenmigrationen nur nach vorheriger Prüfung und mit geeigneter Datensicherung durchführen.
 
 ## Rechnungen – implementiert und zu erhalten
+- Positionseinheiten zentral über `StandardUnits` und `InvoiceUnits` zuordnen. Standardcodes vor eigenen Namen bevorzugen. Eigene Einheiten bleiben im Workspace auch ausgeblendet für alte Belege erhalten und werden mit `ZZ` und Bezeichnung exportiert.
 - Das gemeinsame Leistungsdatumfeld erfasst einen Tag oder einen Zeitraum. Einzelne Tage speichern nur ein Von-Datum; ein Bis-Datum muss danach liegen. Historische Rechnungen mit gleichen Daten müssen unverändert stornierbar bleiben.
 - Positionsbeschreibungen nutzen den Action-Text-/Trix-Editor mit Fett, Kursiv, Aufzählungen, nummerierten und eingerückten Listen sowie Links. Linkziele im Klartextexport vollständig erhalten. HTML bleibt im bestehenden `InvoiceLine.details`-Feld; Dateien und Bilder werden auch bei Paste/Drop blockiert. Keine zusätzliche RichText-/Upload-Speicherung ohne konkreten Bedarf.
 - Rechnungstitel sind bei allen Rechnungsarten optional. Die Leistungsbeschreibung gehört in die Positionen; die Auftragsverknüpfung ist vom Titel unabhängig.

@@ -55,9 +55,9 @@
           <%= form.label :quantity, class: "field-label" do %>
             <span data-line-quantity-target="hourIcon" <%= "hidden" unless form.object.unit_code == "HUR" %>><%= invoice_field_icon(:clock) %></span>
             <span data-line-quantity-target="packagesIcon" <%= "hidden" unless form.object.unit_code == "C62" %>><%= invoice_field_icon(:packages) %></span>
-            <span data-line-quantity-target="calendarIcon" <%= "hidden" unless %w[DAY MON].include?(form.object.unit_code) %>><%= invoice_field_icon(:service_on) %></span>
-            <span data-line-quantity-target="quantityIcon" <%= "hidden" if %w[HUR C62 DAY MON].include?(form.object.unit_code) %>><%= invoice_field_icon(:quantity) %></span>
-            <span data-line-quantity-target="quantityLabel"><%= { "HUR" => "Stunden", "DAY" => "Tage", "MON" => "Monate" }.fetch(form.object.unit_code, "Menge") %></span>
+            <span data-line-quantity-target="calendarIcon" <%= "hidden" unless %w[DAY MON ANN].include?(form.object.unit_code) %>><%= invoice_field_icon(:service_on) %></span>
+            <span data-line-quantity-target="quantityIcon" <%= "hidden" if %w[HUR C62 DAY MON ANN].include?(form.object.unit_code) %>><%= invoice_field_icon(:quantity) %></span>
+            <span data-line-quantity-target="quantityLabel"><%= InvoiceLine::PLURALS.fetch(form.object.unit_code, "Menge") %></span>
           <% end %>
         </div>
         <div class="quantity-input">
@@ -71,7 +71,7 @@
         <small id="<%= form.field_id(:quantity_help) %>">Kommazahlen und Rechenwege sind möglich, z. B. 1,5 oder 2 + 3. Zeiten kannst du als 20 min, 1,5 Std oder 1:30 eingeben und addieren; sie werden in Dezimalstunden umgerechnet. Das Ergebnis siehst du sofort; mit Enter oder beim Verlassen übernimmst du es.</small>
       </div>
       <div class="field invoice-line__price">
-        <%= form.label :unit_price, class: "field-label" do %><%= invoice_field_icon(:unit_price) %><span data-line-quantity-target="priceLabel"><%= form.object.flat_rate? ? "Pauschalpreis" : "Preis pro #{InvoiceLine::UNIT_CODES.fetch(form.object.unit_code, "Stück")}" %></span><% end %>
+        <%= form.label :unit_price, class: "field-label" do %><%= invoice_field_icon(:unit_price) %><span data-line-quantity-target="priceLabel"><%= form.object.flat_rate? ? "Pauschalpreis" : "Preis pro #{workflow_units.fetch(form.object.unit_code, "Stück")}" %></span><% end %>
         <div class="money-input calculator-input"><%= form.text_field :unit_price, value: (form.object.unit_price.nil? ? nil : number_with_precision(form.object.unit_price, precision: 2, separator: ",", delimiter: "")), inputmode: "text", required: true, aria: { describedby: (form.field_id(:unit_price_help) if form.object.flat_rate?) }, data: { controller: "price-input inline-calculation", inline_calculation_price_value: true, action: "input->price-input#validate change->price-input#format blur->price-input#format", line_quantity_target: "price" } %>
         </div>
         <small id="<%= form.field_id(:unit_price) %>_calculation_result" class="inline-calculation-result" role="status" aria-live="polite" hidden></small>

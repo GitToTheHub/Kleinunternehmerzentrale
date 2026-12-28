@@ -1,20 +1,34 @@
-<div data-controller="billing-units" data-billing-units-url-value="<%= workflow_path %>" data-billing-units-options-value="<%= InvoiceLine::UNIT_CODES.to_json %>">
+<div data-controller="billing-units" data-billing-units-url-value="<%= workflow_path %>" data-action="input->billing-units#isolate change->billing-units#isolate keydown.enter->billing-units#enter keydown.up->billing-units#navigate keydown.down->billing-units#navigate" data-billing-units-custom-value="<%= (current_workspace&.custom_units || {}).to_json %>">
 
-  <div id="billing-units" class="form-popover" popover role="dialog" aria-labelledby="billing-units-title" data-billing-units-target="popover">
+  <div id="billing-units" class="form-popover" popover role="dialog" aria-labelledby="billing-units-title" data-billing-units-target="popover" data-action="beforetoggle->billing-units#reset scroll->billing-units#position">
     <div class="form-popover__heading">
-      <h3 id="billing-units-title">Einheiten für Rechnungspositionen</h3>
+      <h3 id="billing-units-title" tabindex="-1" autofocus>Einheiten für Positionen</h3>
       <button type="button" class="form-popover__close" popovertarget="billing-units" popovertargetaction="hide" aria-label="Schließen">×</button>
     </div>
-    <p>Wähle, welche Einheiten dir zur Auswahl stehen. Die Auswahl gilt auch für künftige Rechnungen. Standardmäßig sind alle aktiviert. Wird eine verwendete Einheit deaktiviert, wechselt die Position zur ersten aktivierten Einheit. Bitte prüfe danach Menge und Preis.</p>
-    <fieldset class="workflow-options">
-      <legend>Verfügbare Einheiten</legend>
-      <% units = current_workspace&.invoice_units&.keys || Workspace::WORKFLOW_DEFAULTS.fetch("units") %>
-      <% InvoiceLine::UNIT_CODES.each do |code, label| %>
-        <label class="checkbox-label"><%= check_box_tag nil, code, units.include?(code), id: "billing_unit_#{code.downcase}", data: { billing_units_target: "unit" } %><span><%= label %></span></label>
+    <p>Die Auswahl gilt für Rechnungen, Angebote und Aufträge. Entfernst du eine verwendete Einheit, wird sie im Formular durch die erste Einheit ersetzt. Prüfe danach Menge und Preis.</p>
+    <ul class="billing-unit-list" aria-label="Deine Einheiten" data-billing-units-target="list">
+      <% workflow_units.each do |code, label| %>
+        <li><span><%= label %></span><button type="button" class="form-popover__close" aria-label="<%= label %> entfernen" title="<%= label %> entfernen" value="<%= code %>" data-action="billing-units#remove" data-billing-units-target="unit">×</button></li>
       <% end %>
-    </fieldset>
+    </ul>
+    <div class="form-stack">
+      <div class="field">
+        <label for="new-unit-name">Einheit suchen oder hinzufügen</label>
+        <div class="unit-search" data-action="keydown.esc->billing-units#escape focusout->billing-units#leave resize@window->billing-units#position">
+          <input id="new-unit-name" type="text" maxlength="32" placeholder="z. B. Woche, m² oder kg" autocomplete="off" data-billing-units-target="name" data-action="focus->billing-units#load click->billing-units#reopen input->billing-units#search" aria-expanded="false" aria-controls="unit-menu">
+          <div id="unit-menu" class="unit-suggestions" popover="manual" data-action="mousedown->billing-units#keepFocus" data-billing-units-target="menu">
+            <div id="unit-results" class="expense-search-results" data-billing-units-target="results" aria-live="polite"></div>
+            <div class="field" data-billing-units-target="custom" hidden>
+              <label for="new-unit-plural">Mehrzahl (optional)</label>
+              <input id="new-unit-plural" type="text" maxlength="32" placeholder="z. B. Lizenzen" autocomplete="off" data-billing-units-target="plural">
+              <p class="form-note">Für die XRechnung solltest du eigene Einheiten mit dem Kunden vereinbaren.</p>
+              <button type="button" class="button button--primary" data-action="billing-units#addCustom"><%= button_label("Als eigene Einheit hinzufügen", icon: :add) %></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
     <p role="alert" data-billing-units-target="error"></p>
-    <button type="button" class="button button--primary" data-action="billing-units#save" data-billing-units-target="save"><%= button_label("Einheiten speichern", icon: :save) %></button>
   </div>
-  <p role="status" aria-live="polite" data-billing-units-target="status"></p>
+  <p role="status" class="visually-hidden" data-billing-units-target="status"></p>
 </div>

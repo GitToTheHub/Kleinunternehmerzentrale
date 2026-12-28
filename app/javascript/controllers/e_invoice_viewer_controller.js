@@ -3,7 +3,7 @@ import { decodeInvoiceXml, parseInvoiceXml, formatInvoiceDate, formatInvoiceNumb
 
 const MAX_FILE_BYTES = 20 * 1024 * 1024
 const MAX_XML_BYTES = 5 * 1024 * 1024
-const UNITS = { C62: "Stück", HUR: "Stunden", DAY: "Tage", MON: "Monate", KGM: "kg", MTR: "m", MTK: "m²", MTQ: "m³", LTR: "Liter", LS: "Pauschale" }
+const UNITS = { C62: "Stück", HUR: "Stunden", DAY: "Tage", MON: "Monate", ANN: "Jahre", KGM: "kg", MTR: "m", MTK: "m²", MTQ: "m³", LTR: "Liter", LS: "Pauschale" }
 const PAYMENT_TYPES = { "10": "Barzahlung", "30": "Überweisung", "48": "Kartenzahlung", "49": "Lastschrift", "58": "SEPA-Überweisung", "59": "SEPA-Lastschrift" }
 
 function element(tag, text, className) {

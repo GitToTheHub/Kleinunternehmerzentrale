@@ -95,7 +95,8 @@ export default class extends Controller {
 
   // Die einzige Position kann nicht gelöscht werden und wird stattdessen auf den Ausgangszustand gesetzt.
   reset(row) {
-    const values = { description: "", details: "", quantity: "1", unit_code: "C62", unit_price: "0,00" }
+    const units = this.field(row, "unit_code").options
+    const values = { description: "", details: "", quantity: "1", unit_code: Array.from(units).some(option => option.value === "C62") ? "C62" : units[0].value, unit_price: "0,00" }
     Object.entries(values).forEach(([name, value]) => { this.field(row, name).value = value })
     this.field(row, "unit_price").dispatchEvent(new Event("change", { bubbles: true }))
     row.querySelector("[data-controller~='rich-text']")?.dispatchEvent(new CustomEvent("rich-text:clear"))

@@ -17,9 +17,9 @@ class InvoiceUnitIconsTest < ApplicationSystemTestCase
         assert_no_selector ".invoice-line__quantity"
         assert_field "Pauschalpreis"
         select "Stunde", from: "Einheit"
-        [ "Stunde", "Stück", "Tag", "Monat" ].each do |unit|
+        [ "Stunde", "Stück", "Tag", "Monat", "Jahr" ].each do |unit|
           select unit, from: "Einheit"
-          icon = { "Stunde" => "hourIcon", "Stück" => "packagesIcon", "Tag" => "calendarIcon", "Monat" => "calendarIcon" }.fetch(unit)
+          icon = { "Stunde" => "hourIcon", "Stück" => "packagesIcon", "Tag" => "calendarIcon", "Monat" => "calendarIcon", "Jahr" => "calendarIcon" }.fetch(unit)
           assert_selector "[data-line-quantity-target='#{icon}'] svg"
           assert page.evaluate_script(<<~JS)
             (() => {

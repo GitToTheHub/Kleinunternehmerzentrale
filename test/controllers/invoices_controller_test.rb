@@ -1321,6 +1321,52 @@ class InvoicesControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "Quadratmeter zeigt das Maßzeichen und behält den XRechnungscode" do
+    attributes = invoice_params_for("Flächenkunde")
+    attributes[:invoice_lines_attributes]["0"].merge!(unit_code: "MTK", quantity: "1")
+    post invoices_url, params: { invoice: attributes }
+    assert_response :redirect
+    invoice = Invoice.order(:id).last
+    get invoice_path(invoice)
+    assert_select "td", /1 m²/
+    xml = Nokogiri::XML(XrechnungGenerator.new(invoice).call).remove_namespaces!
+    assert_equal "MTK", xml.at_xpath("//BilledQuantity")["unitCode"]
+  end
+
+  test "Jahr verwendet den Standardcode ANN und eine eigene Mehrzahl" do
+    attributes = invoice_params_for("Jahreskunde")
+    attributes[:invoice_lines_attributes]["0"][:unit_code] = "ANN"
+    post invoices_url, params: { invoice: attributes }
+    assert_response :redirect
+    invoice = Invoice.order(:id).last
+    assert_equal "Jahr", invoice.invoice_lines.sole.unit_label
+    xml = Nokogiri::XML(XrechnungGenerator.new(invoice).call).remove_namespaces!
+    assert_equal "ANN", xml.at_xpath("//BilledQuantity")["unitCode"]
+    assert_not_includes xml.text, "Vereinbarte Einheit"
+    assert_equal "Jahre", InvoiceLine.new(unit_code: "ANN", quantity: 2).unit_label
+  end
+
+  test "eigene Einheit bleibt nach Deaktivierung in der Rechnung und in der XRechnung erhalten" do
+    patch workflow_path, params: { workflow: { name: "Lizenz", plural: "Lizenzen" } }, as: :json
+    assert_response :success
+    code = response.parsed_body.fetch("units").sole
+    attributes = invoice_params_for("Testkunde")
+    attributes[:invoice_lines_attributes]["0"].merge!(unit_code: code, quantity: "2", unit_price: "10,25")
+    post invoices_url, params: { invoice: attributes }
+    assert_response :redirect
+    invoice = Invoice.order(:id).last
+    patch workflow_path, params: { workflow: { units: [ "HUR" ] } }, as: :json
+    assert_response :success
+    assert_equal "Lizenzen", invoice.reload.invoice_lines.sole.unit_label
+    assert_equal 20.50.to_d, invoice.total
+    get invoice_path(invoice)
+    assert_select "td", /2 Lizenzen/
+    xml = Nokogiri::XML(XrechnungGenerator.new(invoice).call).remove_namespaces!
+    assert_equal "ZZ", xml.at_xpath("//BilledQuantity")["unitCode"]
+    assert_includes xml.at_xpath("//SpecifiedTradeProduct/Description").text, "Vereinbarte Einheit: Lizenz"
+    assert_equal "Lizenzen", invoice.build_cancellation.invoice_lines.sole.unit_label
+  end
+
   def invoice_params_for(buyer_name)
     {
       issued_on: "2026-10-05", service_on: "2026-10-05",

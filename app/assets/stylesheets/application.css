@@ -1123,9 +1123,21 @@ input[type="checkbox"]:disabled { opacity: .55; cursor: not-allowed; }
 
 .inline-link { padding: 0; border: 0; background: none; color: var(--green); font: inherit; text-decoration: underline; cursor: pointer; }
 .inline-link:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
-.workflow-options { margin-block: 1.5rem; padding: 1.25rem; border: 1px solid var(--line); border-radius: .75rem; }
-.workflow-options > .checkbox-label { margin-block: .35rem; }
-.workflow-options .checkbox-field + .checkbox-field { margin-top: 1.25rem; }
+#billing-units { scroll-padding-bottom: 12px; margin-block: min(6dvh, 48px) auto; max-height: 90dvh; }
+.unit-search { position: relative; }
+.unit-suggestions { position: fixed; inset: auto; margin: 0; color: var(--ink); padding: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow); overflow-y: auto; overscroll-behavior: contain; }
+.unit-suggestions .field { padding: 8px; }
+.unit-suggestions .form-note { margin: 0; }
+[data-billing-units-target="status"].visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+#billing-units [role="alert"] { color: var(--error-text); }
+#billing-units [role="alert"]:empty { display: none; }
+.unit-suggestions .button { width: 100%; white-space: normal; }
+#billing-units .expense-search-result:disabled { color: var(--muted); cursor: default; }
+#billing-units .expense-search-result { overflow-wrap: anywhere; scroll-margin-block: 8px; }
+.billing-unit-list { display: flex; flex-wrap: wrap; gap: 8px; margin-block: 1rem; padding: 0; list-style: none; }
+.billing-unit-list li { margin: 0; display: flex; align-items: center; max-width: 100%; padding-left: 12px; border: 1px solid var(--line); border-radius: 10px; }
+.billing-unit-list span { overflow-wrap: anywhere; font-weight: 600; }
+.billing-unit-list button { flex-shrink: 0; }
 
 .bookkeeping-navigation { display: flex; flex-wrap: wrap; gap: .75rem; margin-block: 1rem 1.5rem; }
 .bookkeeping-navigation a { padding: .65rem 1rem; border: 1px solid currentColor; border-radius: .5rem; text-decoration: none; }
