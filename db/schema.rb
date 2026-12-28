@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_17_090000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_17_120000) do
   create_table "asset_depreciations", force: :cascade do |t|
     t.integer "business_asset_id", null: false
     t.integer "year", null: false
@@ -286,6 +286,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_090000) do
     t.index ["workspace_id"], name: "index_invoices_on_workspace_id"
   end
 
+  create_table "login_sessions", force: :cascade do |t|
+    t.integer "workspace_id", null: false
+    t.string "token_digest", null: false
+    t.string "browser", null: false
+    t.datetime "last_seen_at", null: false
+    t.datetime "rotated_at", null: false
+    t.datetime "expires_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["expires_at"], name: "index_login_sessions_on_expires_at"
+    t.index ["token_digest"], name: "index_login_sessions_on_token_digest", unique: true
+    t.index ["workspace_id"], name: "index_login_sessions_on_workspace_id"
+  end
+
   create_table "sales_documents", force: :cascade do |t|
     t.integer "workspace_id", null: false
     t.string "kind", null: false
@@ -343,6 +357,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_090000) do
   add_foreign_key "invoices", "invoices", column: "corrected_invoice_id"
   add_foreign_key "invoices", "sales_documents"
   add_foreign_key "invoices", "workspaces"
+  add_foreign_key "login_sessions", "workspaces"
   add_foreign_key "sales_documents", "sales_documents", column: "source_offer_id"
   add_foreign_key "sales_documents", "workspaces"
 end

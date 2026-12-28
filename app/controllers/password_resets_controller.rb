@@ -7,7 +7,7 @@ class PasswordResetsController < ApplicationController
 
   # Die Antwort ist immer gleich, damit niemand herausfinden kann, wer ein Konto hat.
   def create
-    workspace = Workspace.find_by(email: Workspace.normalize_value_for(:email, params[:email].to_s))
+    workspace = Workspace.where.not(email: nil).find_by(email: params[:email].to_s)
     PasswordMailer.reset(workspace).deliver_later if workspace
     redirect_to new_session_path, notice: "Wenn es zu dieser Adresse ein Konto gibt, haben wir dir eine E-Mail mit einem Link geschickt. Er gilt 30 Minuten."
   end

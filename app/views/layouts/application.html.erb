@@ -12,6 +12,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="application-name" content="Kleinunternehmerzentrale">
     <meta name="mobile-web-app-capable" content="yes">
+    <% if current_workspace %><meta name="turbo-cache-control" content="no-cache"><% end %>
     <%= csrf_meta_tags %>
     <%= csp_meta_tag %>
 
@@ -56,7 +57,7 @@
         </nav>
       </div>
       <% if current_workspace&.account? %>
-        <p class="site-account" aria-label="Angemeldetes Konto">Angemeldet als <span><%= current_workspace.email %></span></p>
+        <p class="site-account" aria-label="Angemeldetes Konto">Angemeldet als <span><%= link_to current_workspace.email, session_path, title: "Angemeldete Geräte verwalten" %></span></p>
       <% end %>
     </header>
 
@@ -65,12 +66,13 @@
       <div class="flash-message flash-message--<%= type %>" role="status"><%= message %></div>
     <% end %>
 
-    <% if %w[invoices bookkeeping_entries business_assets euer_adjustments].include?(controller_name) && !current_workspace&.account? %>
+    <% if %w[invoices sales_documents bookkeeping_entries bookkeeping_imports business_assets euer_adjustments euer_statements euer_expense_policies].include?(controller_name) && !current_workspace&.account? %>
       <aside class="guest-notice" aria-label="Hinweis zu deinen Daten">
         <p>
-          <strong>Du arbeitest ohne Konto.</strong> Deine Daten sind nur in diesem Browser gespeichert und werden
-          gelöscht, wenn du 3 Monate lang inaktiv bist.
-          <%= link_to "Konto anlegen", new_account_path %>, damit sie bleiben.
+          <strong>Du arbeitest ohne Konto.</strong> Deine Daten liegen auf unserem Server.
+          Nur dieser Browser hat über ein Cookie Zugriff. Löschst du das Cookie, verlierst du den Zugang.
+          Nach 3 Monaten ohne Nutzung löschen wir deine Daten.
+          Für dauerhaften Zugriff kannst du ein <%= link_to "Konto anlegen", new_account_path %> und deine E-Mail-Adresse bestätigen.
         </p>
       </aside>
     <% elsif workspace? && current_workspace.account? && !current_workspace.email_confirmed? %>

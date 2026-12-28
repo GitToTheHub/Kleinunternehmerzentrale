@@ -13,6 +13,9 @@ class DataExport
     Zip::OutputStream.write_buffer do |zip|
       add(zip, "angebote-und-auftraege.json", JSON.pretty_generate(@workspace.sales_documents.order(:id).map(&:attributes)))
       add(zip, "rechnungs-auftragsbezug.json", JSON.pretty_generate(invoices.select { |invoice| invoice.sales_document_id || invoice.staged_invoice? || invoice.order_snapshot.present? }.map { |invoice| { invoice_id: invoice.id, sales_document_id: invoice.sales_document_id, order_snapshot: invoice.order_snapshot, allocation_mode: invoice.allocation_mode, allocation_percent: invoice.allocation_percent, allocation_amount: invoice.allocation_amount } }))
+      if @workspace.account?
+        add(zip, "anmeldungen.json", JSON.pretty_generate(@workspace.login_sessions.active.as_json(only: %i[browser created_at last_seen_at expires_at])))
+      end
       add(zip, "einstellungen.json", JSON.pretty_generate(@workspace.workflow))
       add(zip, "rechnungen.csv", invoices_csv(invoices))
       add(zip, "positionen.csv", lines_csv(invoices))

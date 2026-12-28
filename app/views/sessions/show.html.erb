@@ -1,0 +1,16 @@
+<% content_for :title, "Angemeldete Geräte" %>
+<main>
+  <h1>Angemeldete Geräte</h1>
+  <p>Jede Anmeldung gilt bis zu 30 Tage. Der Browsername und die ungefähre letzte Aktivität helfen dir, deine Anmeldungen zu erkennen.</p>
+  <% @logins.each do |login| %>
+    <section>
+      <h2><%= login.browser %><%= " · Dieses Gerät" if login == @login_session %></h2>
+      <p>Angemeldet am <%= l(login.created_at, format: "%d.%m.%Y um %H:%M Uhr") %><br>
+        Zuletzt aktiv am <%= l(login.last_seen_at, format: "%d.%m.%Y um %H:%M Uhr") %></p>
+    </section>
+  <% end %>
+  <% if @logins.size > 1 %>
+    <%= button_to button_label("Andere Geräte abmelden", icon: :logout), others_session_path, method: :delete, class: "button button--secondary" %>
+  <% end %>
+  <p class="invoice-actions"><%= link_to button_label("Zurück zu den Rechnungen", icon: :back), invoices_path, class: "button button--secondary" %></p>
+</main>

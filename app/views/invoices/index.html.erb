@@ -107,12 +107,24 @@
         Diese App ist kein Archiv.
       </p>
       <p>
-        Mit dem Datenexport lädst du alles als ZIP herunter: Rechnungen, Positionen, Kundenliste (als Tabelle für Excel) und alle E-Rechnungen als XML.
-        Das ist ein guter Zeitpunkt, bevor du etwas löschst.
+        Sichere deine Daten regelmäßig und vor dem Löschen auf einem eigenen Gerät.
+        Der ZIP-Export enthält unter anderem Rechnungen, Positionen, Kunden und Buchungen.
+        Für Rechnungen mit vollständigen Kontaktangaben enthält er auch XML-Dateien.
+        Bewahre versendete Originale und Belege zusätzlich selbst auf. Das ZIP lässt sich nicht als vollständiger Bereich wieder einspielen.
       </p>
       <p><%= link_to button_label("Meine Daten herunterladen (ZIP)", icon: :download), export_path, class: "button button--secondary" %></p>
-      <%= button_to button_label("Alle meine Daten löschen", icon: :delete), account_path, method: :delete, class: "button button--secondary",
-            form: { data: { turbo_confirm: "Wirklich alle Rechnungen, Kundendaten und dein Konto löschen? Das kannst du nicht rückgängig machen." } } %>
+      <% if current_workspace.account? %>
+        <p><%= link_to "Angemeldete Geräte verwalten", session_path %></p>
+      <% end %>
+      <%= form_with url: account_path, method: :delete, data: { turbo_confirm: "Wirklich alle Daten und gegebenenfalls dein Konto löschen? Das kannst du nicht rückgängig machen." } do |form| %>
+        <% if current_workspace.account? %>
+          <div class="field">
+            <%= form.label :password, "Zum Löschen dein Passwort eingeben" %>
+            <%= form.password_field :password, required: true, autocomplete: "current-password" %>
+          </div>
+        <% end %>
+        <%= form.button button_label("Alle meine Daten löschen", icon: :delete), class: "button button--danger" %>
+      <% end %>
     </section>
   <% end %>
 </main>

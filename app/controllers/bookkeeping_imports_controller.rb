@@ -1,4 +1,7 @@
 class BookkeepingImportsController < ApplicationController
+  rate_limit to: 20, within: 10.minutes, only: :preview,
+    with: -> { redirect_to new_bookkeeping_import_path, alert: "Zu viele Importversuche. Bitte warte kurz." }
+
   def new
     requested_year = params[:year].present? ? params[:year].to_i : Date.current.year
     year = EuerFields.supported?(requested_year) ? requested_year : EuerFields::SOURCES.keys.max

@@ -136,6 +136,25 @@ class WorkspacesTest < ActionDispatch::IntegrationTest
     assert Workspace.exists?(fresh.id)
   end
 
+  test "Kontolöschung verlangt das aktuelle Passwort" do
+    post account_url, params: { email: "loeschen@example.test", password: "passwort-test", password_confirmation: "passwort-test" }
+    account = Workspace.find_by!(email: "loeschen@example.test")
+    [ nil, "falsch" ].each do |password|
+      delete account_url, params: { password: password }
+      assert Workspace.exists?(account.id)
+      assert_match(/Passwort/, flash[:alert])
+    end
+    delete account_url, params: { password: "passwort-test" }
+    assert_not Workspace.exists?(account.id)
+  end
+
+  test "Protokollfilter verbirgt Rechnungen und Buchungen" do
+    filter = ActiveSupport::ParameterFilter.new(Rails.application.config.filter_parameters)
+    data = { "invoice" => { "seller_tax_identifier" => "TEST", "iban" => "TEST", "buyer_name" => "TEST" },
+      "bookkeeping_entry" => { "description" => "TEST", "amount" => "TEST" } }
+    assert_not_includes filter.filter(data).to_s, "TEST"
+  end
+
   test "Alle Daten löschen entfernt den Bereich" do
     post invoices_url, params: invoice_params
     assert_difference "Workspace.count", -1 do

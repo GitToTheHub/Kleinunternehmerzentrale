@@ -25,7 +25,7 @@
 - Ruby-Stil: `rubocop-rails-omakase` gemäß `.rubocop.yml`. Bestehende Rails-Konventionen und fachliche Services weiterverwenden.
 - Versionspflege: wöchentliche stabile Ruby-/Rails-/Gem-Patch- und Minor-Updates nach vollständiger CI; Hauptversionssprünge manuell prüfen. Ruby zentral in `.tool-versions`, Docker und Lockfile synchron halten. Ablauf: `docs/automatic-updates.md`.
 - Modelle enthalten Validierungen und Datensatzregeln; fachliche Berechnungen liegen insbesondere in `app/services`. JavaScript steuert Interaktion, serverseitige Validierung bleibt maßgeblich.
-- Daten sind einem `Workspace` zugeordnet. Zugriffe und Verknüpfungen stets auf den aktuellen Workspace begrenzen. Gastzugang per Cookie, optionale Benutzerkonten, Datenexport und vollständige Löschung erhalten; inaktive Gäste werden nach drei Monaten gelöscht.
+- Daten sind einem `Workspace` zugeordnet. Zugriffe und Verknüpfungen stets auf den aktuellen Workspace begrenzen. Gastzugang per Cookie, widerrufbare Kontoanmeldungen je Gerät (LoginSession), Datenexport und vollständige Löschung erhalten. Keine Anmeldeschlüssel oder Prüfwerte exportieren. Inaktive Gäste werden nach drei Monaten gelöscht.
 - Geld serverseitig als Dezimalwerte berechnen, bestehendes `EuroAmounts` verwenden. Geldfelder in der Oberfläche deutsch mit zwei Nachkommastellen darstellen, z. B. `100,00`; gemeinsame JS-Preisparser nutzen. Ungültige Eingaben nicht still abschneiden oder als null interpretieren.
 
 ## Datenbank und Bestandsdaten

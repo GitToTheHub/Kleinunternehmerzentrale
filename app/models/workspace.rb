@@ -20,6 +20,7 @@ class Workspace < ApplicationRecord
   has_secure_password validations: false
   serialize :completed_steps, type: Array, coder: JSON
   has_many :bookkeeping_entries
+  has_many :login_sessions, dependent: :delete_all
   has_many :booking_events
   has_many :business_assets
   has_many :euer_statements
@@ -81,26 +82,26 @@ class Workspace < ApplicationRecord
 
   def register(email:, password:, password_confirmation:)
     self.email = email
-    self.password = password
-    self.password_confirmation = password_confirmation
-    errors.add(:password, "muss angegeben werden") if password.blank?
-    errors.empty? && valid? && save
+    errors.add(:email, "muss angegeben werden") if self.email.blank?
+    assign_new_password(password, password_confirmation) && save
   end
 
-  # Setzt ein neues Passwort und meldet damit alle anderen Geräte ab (neues Cookie-Token).
   def reset_password(password:, password_confirmation:)
-    self.password = password
-    self.password_confirmation = password_confirmation
-    errors.add(:password, "muss angegeben werden") if password.blank?
-    return false unless errors.empty? && valid?
+    return false unless assign_new_password(password, password_confirmation) && valid?
 
     self.token = SecureRandom.base58(32)
-    save && (confirm_email!; true)
+    transaction do
+      save!
+      login_sessions.delete_all
+      confirm_email!
+      true
+    end
   end
 
   # Löscht den ganzen Bereich mit allen Rechnungen und Kundendaten.
   def erase!
     transaction do
+      login_sessions.delete_all
       BookingEvent.where(workspace_id: id).delete_all
       BookkeepingEntry.where(workspace_id: id).delete_all
       InvoiceLine.where(invoice_id: Invoice.where(workspace_id: id).select(:id)).delete_all
@@ -122,6 +123,16 @@ class Workspace < ApplicationRecord
   end
 
   private
+
+  def assign_new_password(value, confirmation)
+    errors.add(:password, "muss angegeben werden") unless value.is_a?(String) && value.present?
+    errors.add(:password, "darf höchstens 72 Byte lang sein") if value.to_s.bytesize > 72
+    errors.add(:password_confirmation, "stimmt nicht überein") if value != confirmation
+    return false if errors.any?
+
+    self.password = value
+    true
+  end
 
   def ensure_token
     self.token ||= SecureRandom.base58(32)

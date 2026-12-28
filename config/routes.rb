@@ -44,7 +44,9 @@ Rails.application.routes.draw do
   end
   resource :export, only: :show
   resource :account, only: %i[new create destroy]
-  resource :session, only: %i[new create destroy]
+  resource :session, only: %i[new create destroy show] do
+    delete :others
+  end
   resource :confirmation, only: :create
   get "confirmations/:token", to: "confirmations#show", as: :confirm_email
   resources :password_resets, only: %i[new create edit update], param: :token

@@ -4,6 +4,8 @@ class InvoicesController < ApplicationController
   before_action :require_supported_invoice_form, only: %i[create preview save_draft]
 
   SMALL_BUSINESS_ONLY_MESSAGE = "Hier können derzeit nur Rechnungen nach der Kleinunternehmerregelung erstellt und bearbeitet werden. Bereits gespeicherte Rechnungen und Entwürfe mit Regelbesteuerung bleiben unverändert.".freeze
+  rate_limit to: 60, within: 10.minutes, only: :exchange_rate, name: "exchange-rate",
+    with: -> { render json: { error: "Zu viele Kursanfragen. Bitte warte kurz." }, status: :too_many_requests }
   rate_limit to: 20, within: 10.minutes, only: :lookup_customer_imprint,
     with: -> { render json: { error: "Zu viele Anfragen. Bitte warte kurz." }, status: :too_many_requests }
 
