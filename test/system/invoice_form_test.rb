@@ -926,9 +926,13 @@ class InvoiceFormTest < ApplicationSystemTestCase
     fill_in "Zuletzt verwendete fortlaufende Nummer", with: "148"
     assert_text "Nächste fortlaufende Nummer: 149"
     find("[aria-label='Bearbeitung der Rechnungsnummer schließen']").click
-    fill_in "invoice_issued_on_display", with: "01.01.2027"
+    next_year = Date.current.year + 1
+    fill_in "invoice_issued_on_display", with: "01.01.#{next_year}"
+    find_field("invoice_issued_on_display").send_keys(:escape)
+    assert_no_selector "#issued_on-calendar"
+    assert_field "invoice-number-preview", with: "#{next_year}-01-01-0001"
     find("#invoice-number-preview").click
-    assert_selector "[data-invoice-number-target=counterYear]", text: "2027"
+    assert_selector "#invoice-number-editor[open] [data-invoice-number-target=counterYear]", exact_text: next_year.to_s
     assert_field "Zuletzt verwendete fortlaufende Nummer", with: "0"
     assert_text "Nächste fortlaufende Nummer: 1"
   end
@@ -1704,6 +1708,44 @@ class InvoiceFormTest < ApplicationSystemTestCase
     field.send_keys(:tab)
     assert_field "invoice_issued_on_display", with: "21.10.#{year}"
     assert_selector "#invoice_issued_on[value='#{year}-10-21']", visible: :all
+  end
+
+  test "Kalender öffnet am Ende eines jahresübergreifenden Leistungszeitraums" do
+    resize_browser(390, 900)
+    field = find_field("invoice_service_on_display")
+    field.set("29.11.2026 – 28.11.2027")
+    field.click
+    within "#service_on-calendar" do
+      assert_no_text "29.11.2026"
+      assert_no_text "28.11.2027"
+      assert_selector "button[data-date='2027-11-28'][aria-pressed=true]"
+      assert_selector "button[data-date='2027-11-27'].date-picker__in-range"
+      assert_no_selector "button[data-date='2027-11-29'].date-picker__in-range"
+      find('button[aria-label="Vorheriger Monat"]').click
+      assert_selector "button.date-picker__in-range", count: 31
+    end
+    field.send_keys(:escape, :arrow_down)
+    assert_selector "#service_on-calendar button[data-date='2027-11-28']:focus"
+    assert_field "invoice_service_on_display", with: "29.11.2026 – 28.11.2027"
+    assert_no_horizontal_overflow
+  end
+
+  test "Enter bestätigt den Leistungszeitraum ohne zur ersten Position zu springen" do
+    fill_invoice
+    fill_in line_id("description"), with: ""
+    field = find_field("invoice_service_on_display")
+    field.set("1.10.2026 bis 5.10.2026")
+    field.send_keys(:enter)
+    assert_field "invoice_service_on_display", with: "01.10.2026 – 05.10.2026"
+    assert_no_selector "#service_on-calendar"
+    assert_selector "#invoice_service_on_display:focus"
+    field.set("5.10.2026 bis 1.10.2026")
+    assert_selector "#service_on-calendar"
+    assert_no_selector "#service_on-calendar .date-picker__in-range"
+    field.send_keys(:enter)
+    assert_selector "#invoice_service_on_display:focus:invalid"
+    assert_field "invoice_service_on_display", with: "5.10.2026 bis 1.10.2026"
+    assert_no_selector "dialog[open]"
   end
 
   test "Datumsvalidierung und Leistungszeitraum funktionieren mit dem deutschen Datumseingabefeld" do

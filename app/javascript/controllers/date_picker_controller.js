@@ -176,13 +176,19 @@ export default class extends Controller {
     this.open(true)
   }
 
+  get rangeEnd() {
+    if (!this.hasEndInputTarget || this.pendingDay || !this.textInput.validity.valid) return ""
+    return this.endInputTarget.value
+  }
+
   open(fromTrigger = false) {
     if (this.inputTarget.disabled || this.inputTarget.readOnly) return
     this.openedFromTrigger = fromTrigger
     this.dispatch("opening", { prefix: "date-picker" })
     this.syncMinimum()
-    let date = this.inputTarget.value ? new Date(`${this.inputTarget.value}T12:00:00`) : new Date()
-    if (!this.inputTarget.value && this.minExclusiveValue && this.inputTarget.min) date = new Date(`${this.inputTarget.min}T12:00:00`)
+    const initialDate = this.rangeEnd || this.inputTarget.value
+    let date = initialDate ? new Date(`${initialDate}T12:00:00`) : new Date()
+    if (!initialDate && this.minExclusiveValue && this.inputTarget.min) date = new Date(`${this.inputTarget.min}T12:00:00`)
     if (this.inputTarget.min && this.iso(date) < this.inputTarget.min) date = new Date(`${this.inputTarget.min}T12:00:00`)
     if (this.inputTarget.max && this.iso(date) > this.inputTarget.max) date = new Date(`${this.inputTarget.max}T12:00:00`)
     this.focusDate = this.iso(date)
@@ -352,7 +358,13 @@ export default class extends Controller {
   }
 
   keydown(event) {
-    if (event.key === "Escape" && !this.calendarTarget.hidden) {
+    if (event.key === "Enter" && event.target === this.textInput && !event.isComposing) {
+      event.preventDefault()
+      this.close()
+      if (this.textInput.reportValidity()) this.syncDisplay()
+    } else if (event.key === "Tab" && event.target === this.textInput) {
+      this.close()
+    } else if (event.key === "Escape" && !this.calendarTarget.hidden) {
       event.preventDefault()
       event.stopPropagation()
       this.close(false)
@@ -375,10 +387,12 @@ export default class extends Controller {
     const suggestedDay = partialDay ? Number(partialDay[1]) : 0
     const suggestion = suggestedDay >= 1 && suggestedDay <= count
       ? this.iso(new Date(year, month, suggestedDay)) : ""
-    const selected = this.pendingDay || this.inputTarget.value || (this.selectable(suggestion) ? suggestion : "")
-    if (selected) this.focusDate = selected
-    const rangeEnd = this.hasEndInputTarget && !this.pendingDay ? this.endInputTarget.value : ""
+    const invalidRange = this.hasEndInputTarget && !this.textInput.validity.valid
+    const selected = this.pendingDay || (!invalidRange && this.inputTarget.value) || (this.selectable(suggestion) ? suggestion : "")
+    const rangeEnd = this.rangeEnd
+    if (selected) this.focusDate = rangeEnd || selected
     if (this.hasApplyDayTarget) {
+      this.rangeHintTarget.hidden = Boolean(rangeEnd)
       this.applyDayTarget.hidden = !this.pendingDay
       this.rangeHintTarget.textContent = this.pendingDay ? "Wähle den zweiten Tag für einen Zeitraum." : "Wähle den ersten Tag."
     }
