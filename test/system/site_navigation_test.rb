@@ -18,8 +18,9 @@ class SiteNavigationTest < ApplicationSystemTestCase
 
   test "Einstieg zeigt Simulation und Kontakt mobil und am Desktop" do
     reduce_motion
-    [ 320, 1400 ].each do |width|
-      viewport(width)
+    [ [ 320, 568 ], [ 1400, 900 ] ].each do |width, height|
+      page.driver.browser.execute_cdp("Emulation.setTouchEmulationEnabled", enabled: width <= 760)
+      viewport(width, height)
       visit root_path
       assert_no_horizontal_overflow
       open_centered_link "Beispielbetrieb ausprobieren"
@@ -168,14 +169,28 @@ class SiteNavigationTest < ApplicationSystemTestCase
 
   def open_centered_link(label)
     link = find_link(label)
-    link.execute_script("this.scrollIntoView({block: 'center', behavior: 'instant'})")
+    # Nach dem Scrollen erst die neue Position zeichnen lassen, bevor Chrome den Tipp verarbeitet.
+    page.evaluate_async_script(<<~JS, link)
+      const [link, done] = arguments
+      document.fonts.ready.then(() => {
+        link.scrollIntoView({block: "center", behavior: "instant"})
+        requestAnimationFrame(() => requestAnimationFrame(() => done(true)))
+      })
+    JS
     link.assert_matches_selector("a", obscured: false)
-    # Chrome trifft in der mobilen CI-Emulation trotz freier Linkmitte benachbarte Links.
-    page.evaluate_script("innerWidth <= 760") ? link.send_keys(:enter) : link.click
+    return link.click if page.evaluate_script("innerWidth > 760")
+
+    x, y = link.evaluate_script(<<~JS)
+      (() => {
+        const rect = this.getBoundingClientRect()
+        return [rect.left + rect.width / 2, rect.top + rect.height / 2]
+      })()
+    JS
+    page.driver.browser.execute_cdp("Input.synthesizeTapGesture", x: x, y: y, gestureSourceType: "touch")
   end
 
-  def viewport(width)
-    page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: width, height: 900, deviceScaleFactor: 1, mobile: width <= 760)
+  def viewport(width, height = 900)
+    page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: width, height: height, deviceScaleFactor: 1, mobile: width <= 760)
   end
 
   teardown do
