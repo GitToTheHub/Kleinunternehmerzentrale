@@ -174,7 +174,7 @@ class SiteNavigationTest < ApplicationSystemTestCase
     return link.click if page.evaluate_script("innerWidth > 760")
 
     # Auch das tatsächliche Ziel des Fingertipps prüfen, bevor das Linkziel geladen wird.
-    x, y = page.evaluate_async_script(<<~JS, link)
+    point = page.evaluate_async_script(<<~JS, link)
       const [target, done] = arguments
       document.fonts.ready.then(() => requestAnimationFrame(() => requestAnimationFrame(() => {
         const {left, top, width, height} = target.getBoundingClientRect()
@@ -182,13 +182,15 @@ class SiteNavigationTest < ApplicationSystemTestCase
         document.addEventListener("touchstart", event => {
           window.lastTapPath = event.target.closest("a")?.pathname || event.target.tagName
         }, {capture: true, once: true})
-        done([left + width / 2, top + height / 2])
+        const {offsetLeft, offsetTop, scale} = window.visualViewport
+        done({x: (left + width / 2 - offsetLeft) * scale, y: (top + height / 2 - offsetTop) * scale,
+              offsetLeft, offsetTop, scale, scrollY: window.scrollY, width: innerWidth})
       })))
     JS
     browser = page.driver.browser
-    browser.execute_cdp("Input.dispatchTouchEvent", type: "touchStart", touchPoints: [ { x: x, y: y } ])
+    browser.execute_cdp("Input.dispatchTouchEvent", type: "touchStart", touchPoints: [ point.slice("x", "y") ])
     begin
-      assert_equal link.evaluate_script("this.pathname"), page.evaluate_script("window.lastTapPath"), "Fingertipp auf #{label}"
+      assert_equal link.evaluate_script("this.pathname"), page.evaluate_script("window.lastTapPath"), "Fingertipp auf #{label} bei #{point}"
     ensure
       browser.execute_cdp("Input.dispatchTouchEvent", type: "touchEnd", touchPoints: [])
     end
