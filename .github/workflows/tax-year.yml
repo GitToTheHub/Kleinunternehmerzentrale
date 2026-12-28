@@ -1,0 +1,23 @@
+name: Steuerjahr prüfen
+on:
+  schedule:
+    - cron: '15 8 1 1,3,6,9,11,12 *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  year:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ruby/setup-ruby@v1
+        with:
+          bundler-cache: true
+      - name: Formular und Berechnungsregeln getrennt prüfen
+        env:
+          RAILS_ENV: test
+        run: bin/rails runner script/operations/check_year.rb

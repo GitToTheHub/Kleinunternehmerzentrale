@@ -1071,6 +1071,15 @@ input[type="checkbox"]:disabled { opacity: .55; cursor: not-allowed; }
 
 .bookkeeping-totals > div { display: flex; justify-content: space-between; gap: 20px; padding: 8px 0; }
 .bookkeeping-totals dd { margin: 0; white-space: nowrap; }
+.bookkeeping-overview .bookkeeping-totals { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.bookkeeping-overview .bookkeeping-totals > div { flex-wrap: wrap; gap: 4px 16px; }
+.bookkeeping-overview .bookkeeping-totals dt { flex: 1 1 8rem; }
+.bookkeeping-overview .bookkeeping-totals dd { margin-left: auto; }
+.bookkeeping-result { border-top: 1px solid var(--line); font-weight: 700; }
+.bookkeeping-overview > details > summary { cursor: pointer; color: var(--green); font-weight: 650; padding: 8px 0; }
+.profit-breakdown[open] { padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.profit-breakdown h3 { margin: 16px 0 0; font-size: 1rem; }
+.profit-breakdown dl { margin: 0; }
 .bookkeeping-table { overflow-x: auto; }
 .bookkeeping-table table { width: 100%; border-collapse: collapse; }
 .bookkeeping-table th, .bookkeeping-table td { padding: 12px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }

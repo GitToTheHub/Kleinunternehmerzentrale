@@ -1,6 +1,22 @@
 require "test_helper"
 
 class EverydayBookkeepingTest < ActionDispatch::IntegrationTest
+  test "Jahresübersicht zeigt nur die eigenen Gewinnkorrekturen und erklärt ihre Vorzeichen" do
+    post bookkeeping_entries_path, params: { bookkeeping_entry: { paid_on: "2026-03-10", kind: "income", description: "Honorar", amount: "500" } }
+    workspace = BookkeepingEntry.order(:id).last.workspace
+    workspace.euer_adjustments.create!(year: 2026, field_key: "iab_deduction", amount: 100, description: "Investition")
+    workspaces(:one).euer_adjustments.create!(year: 2026, field_key: "interest_addback", amount: 45, description: "Anderer Betrieb")
+    get bookkeeping_entries_path(year: 2026)
+    assert_select ".bookkeeping-overview > dl dd", text: "-100,00 €"
+    assert_select ".bookkeeping-result dd", text: "400,00 €"
+    assert_select ".profit-breakdown dd", count: 2
+    assert_select ".profit-breakdown dd", text: "+500,00 €"
+    assert_select ".profit-breakdown dd", text: "-100,00 €"
+    get bookkeeping_entries_path(year: 2025)
+    assert_select ".profit-breakdown", count: 0
+    assert_select ".bookkeeping-overview dt", text: "Steuerliche Korrekturen", count: 0
+  end
+
   test "bookkeeping links to a separate expanded tax preparation page for the selected year" do
     assert_no_difference "Workspace.count" do
       get bookkeeping_entries_path(year: 2025)
@@ -8,7 +24,7 @@ class EverydayBookkeepingTest < ActionDispatch::IntegrationTest
       assert_select "section#income"
       assert_select "section#expense"
       assert_select ".bookkeeping-overview dt", "Einnahmen"
-      assert_select ".bookkeeping-overview dt", "Ausgaben"
+      assert_select ".bookkeeping-overview dt", "Abziehbare Ausgaben"
       assert_select ".bookkeeping-overview dt", "Gewinn / Verlust"
       assert_select ".bookkeeping-overview h2", "Deine Übersicht 2025"
       assert_select "a", text: "Jahresabschluss", count: 0

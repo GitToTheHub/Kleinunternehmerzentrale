@@ -121,13 +121,30 @@ class BookkeepingReport
     type.is_a?(Hash) ? type[value] : value
   end
 
-  def sum_effect(effect)
-    EuerFields::DEFINITIONS.values.select { |field| field.effect == effect }.sum { |field| field_totals.fetch(field.key) }
+  # Each amount carries its sign in the profit calculation, including refunds.
+  def profit_breakdown
+    @profit_breakdown ||= begin
+      groups = { income: {}, expenses: {}, corrections: {} }
+      EuerFields::DEFINITIONS.each_value do |field|
+        amount = field_totals.fetch(field.key)
+        next if amount.zero?
+
+        case field.effect
+        when :income then groups[:income][field.key] = amount
+        when :expense then groups[:expenses][field.key] = -amount
+        when :expense_reduction then groups[:expenses][field.key] = amount
+        when :profit_plus then groups[:corrections][field.key] = amount
+        when :profit_minus then groups[:corrections][field.key] = -amount
+        end
+      end
+      groups
+    end
   end
 
-  def income = sum_effect(:income)
-  def expenses = sum_effect(:expense) - sum_effect(:expense_reduction)
-  def surplus = income - expenses + sum_effect(:profit_plus) - sum_effect(:profit_minus)
+  def income = profit_breakdown[:income].values.sum
+  def expenses = -profit_breakdown[:expenses].values.sum
+  def profit_corrections = profit_breakdown[:corrections].values.sum
+  def surplus = income - expenses + profit_corrections
   def deposits = field_totals.fetch("deposits")
   def withdrawals = field_totals.fetch("withdrawals")
   def aveuer_rows = EuerAssetReport.new(self).rows
@@ -188,6 +205,7 @@ class BookkeepingReport
   def csv
     "\uFEFF" + CSV.generate(col_sep: ";") do |out|
       out << [ "EÜR #{year}", "Übertragungshilfe; keine ELSTER-Importdatei" ]
+      out << [ "Vorläufige Übersicht", EuerFields.source_note(year) ] unless EuerFields.supported?(year)
       if home_office_allowance.applicable?
         out << [ "Pauschale zuhause", EuerHomeOfficeAllowance::METHODS.fetch(expense_policy.home_office_method), "Tage", expense_policy.home_days, "Monate", expense_policy.home_months, "Betrag EUR", money(home_office_allowance.amount), "Grundlage", safe(expense_policy.home_basis) ]
       end

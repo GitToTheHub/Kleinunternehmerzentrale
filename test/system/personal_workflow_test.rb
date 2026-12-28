@@ -18,6 +18,20 @@ class PersonalWorkflowTest < ApplicationSystemTestCase
     end
     assert_selector "#deposit"
     assert_selector "#withdrawal"
+    page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: 390, height: 844, deviceScaleFactor: 1, mobile: true)
+    page.driver.browser.execute_cdp("Emulation.setEmulatedMedia", features: [ { name: "prefers-color-scheme", value: "dark" } ])
+    within ".bookkeeping-overview" do
+      assert_selector ".bookkeeping-result dd", exact_text: "-12,00 €"
+      find(".profit-breakdown summary").send_keys(:enter)
+      assert_selector ".profit-breakdown dt", text: "Telefon und Internet", count: 1
+      assert_selector ".profit-breakdown dd", exact_text: "-12,00 €", count: 1
+      assert_no_text "20,00 €"
+    end
+    assert_no_horizontal_overflow
+    page.execute_script("arguments[0].scrollIntoView({ behavior: 'instant' })", find(".bookkeeping-overview"))
+    page.save_screenshot(Rails.root.join("tmp/screenshots/profit-breakdown-mobile.png"))
+    page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
+    page.driver.browser.execute_cdp("Emulation.setEmulatedMedia", features: [])
     visit new_invoice_path
     assert_select "Einheit", options: InvoiceLine::UNIT_CODES.values
     assert_select "Währung"

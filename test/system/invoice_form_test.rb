@@ -1,6 +1,42 @@
 require "application_system_test_case"
 
 class InvoiceFormTest < ApplicationSystemTestCase
+  test "Dezemberrechnung erscheint erst mit der Januarzahlung in der EÜR" do
+    page.driver.browser.execute_cdp("Emulation.setEmulatedMedia", features: [ { name: "prefers-color-scheme", value: "dark" } ])
+    resize_browser(390, 900)
+    fill_invoice
+    fill_in "invoice_issued_on_display", with: "17.12.2026"
+    fill_in "invoice_service_on_display", with: "17.12.2026"
+    click_button "Festschreiben"
+    assert_current_path %r{\A/rechnungen/\d+\z}
+    invoice_url = page.current_url
+    visit bookkeeping_entries_path(year: 2026)
+    assert_selector ".bookkeeping-overview > dl dd", exact_text: "0,00 €", count: 3
+
+    travel_to Time.zone.local(2027, 1, 5, 12) do
+      visit invoice_url
+      click_link "Als bezahlt markieren"
+      fill_in "Datum des Zahlungseingangs", with: "05.01.2027"
+      select "Geschäftskonto", from: "Zahlungsart"
+      click_button "Rechnung als bezahlt markieren"
+      assert_no_selector "dialog[open]"
+      visit bookkeeping_entries_path
+      assert_select "Kalenderjahr", selected: "2027"
+      assert_equal [ "50,00 €", "0,00 €", "50,00 €" ], all(".bookkeeping-overview > dl dd").map(&:text)
+      assert_no_horizontal_overflow
+      click_link "EÜR für ELSTER vorbereiten"
+      assert_selector ".bookkeeping-tax-preparation tr", text: /Einnahmen als Kleinunternehmer.*50,00 €/m
+      assert_no_horizontal_overflow
+      page.save_screenshot(Rails.root.join("tmp/screenshots/euer-januar-dark.png"))
+      click_link "Zur Buchhaltung"
+      assert_selector "h2", text: "Deine Übersicht 2027"
+      wait_for_page_controllers
+      select "2026", from: "Kalenderjahr"
+      assert_selector "h2", text: "Deine Übersicht 2026"
+      assert_selector ".bookkeeping-overview > dl dd", exact_text: "0,00 €", count: 3
+    end
+  end
+
   test "Entwurf setzt nach Geraetewechsel im zuletzt bearbeiteten Bereich fort" do
     fill_invoice
     fill_in "invoice_service_on_display", with: "21.10.2026"

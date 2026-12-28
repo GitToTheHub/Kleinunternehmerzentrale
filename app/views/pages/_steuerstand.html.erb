@@ -1,0 +1,3 @@
+<% unless Steuerwerte::STAND.include?(Date.current.year.to_s) %>
+  <p class="flash-message flash-message--alert" role="status">Die Angaben zu Beträgen und Grenzen stammen aus dem Stand <%= Steuerwerte::STAND %>. Prüfe vor der Verwendung, was für <%= Date.current.year %> gilt.</p>
+<% end %>

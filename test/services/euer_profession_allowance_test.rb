@@ -27,6 +27,7 @@ class EuerProfessionAllowanceTest < ActiveSupport::TestCase
     selected = policy
     assert selected.save, selected.errors.full_messages.to_sentence
     result = report(selected)
+    assert_equal({ "expense_profession_allowance" => -3600 }, result.profit_breakdown[:expenses])
     assert_equal 1400, report.expenses
     assert_equal 3600, result.expenses
     assert_equal 16_400, result.surplus

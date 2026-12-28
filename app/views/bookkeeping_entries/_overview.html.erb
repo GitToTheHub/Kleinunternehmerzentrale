@@ -1,12 +1,37 @@
   <section class="bookkeeping-overview" aria-labelledby="bookkeeping-overview-title">
     <h2 id="bookkeeping-overview-title">Deine Übersicht <%= @year %></h2>
+    <% unless EuerFields.supported?(@year) && EuerTaxRules.checked?(@year) %>
+      <p><strong>Vorläufige Übersicht.</strong> Du kannst Zahlungen für <%= @year %> erfassen. Prüfe die Jahreswerte vor der Steuererklärung.</p>
+    <% end %>
     <dl class="bookkeeping-totals">
       <div><dt>Einnahmen</dt><dd><%= euro(@report.income) %></dd></div>
-      <div><dt>Ausgaben</dt><dd><%= euro(@report.expenses) %></dd></div>
-      <div><dt>Gewinn / Verlust</dt><dd><strong><%= euro(@report.surplus) %></strong></dd></div>
+      <div><dt>Abziehbare Ausgaben</dt><dd><%= euro(@report.expenses) %></dd></div>
+      <% if @report.profit_corrections.nonzero? %>
+        <div><dt>Steuerliche Korrekturen</dt><dd><%= euro(@report.profit_corrections) %></dd></div>
+      <% end %>
+      <div class="bookkeeping-result"><dt>Gewinn / Verlust</dt><dd><strong><%= euro(@report.surplus) %></strong></dd></div>
     </dl>
     <% if @report.allowance.applicable? %><p>Steuerlich wird die Betriebsausgabenpauschale von <%= euro(@report.allowance.amount) %> angesetzt. Die tatsächlich erfassten Ausgaben werden nicht zusätzlich abgezogen. <%= link_to "Ausgabenmethode ändern", edit_euer_expense_policy_path(year: @year) %></p><% end %>
-    <p>Stand deiner erfassten Buchhaltung für das ausgewählte Kalenderjahr. Die Ausgaben enthalten abziehbare Kosten und berechnete Abschreibungen. Erfasste Sachentnahmen und steuerliche Korrekturen sind berücksichtigt. Der Betrag kann sich mit weiteren Buchungen ändern.</p>
+    <% if @report.profit_breakdown.values.any?(&:any?) %>
+      <details class="profit-breakdown">
+        <summary>Gewinnberechnung ansehen</summary>
+        <p>Plus erhöht den Gewinn, Minus verringert ihn.</p>
+        <% if @report.entries.any?(&:reversal?) %><p>Rückzahlungen sind mit der jeweiligen Kategorie verrechnet.</p><% end %>
+        <% { income: "Einnahmen", expenses: "Abziehbare Ausgaben", corrections: "Steuerliche Korrekturen" }.each do |group, title| %>
+          <% items = @report.profit_breakdown.fetch(group) %>
+          <% next if items.empty? %>
+          <h3><%= title %></h3>
+          <dl class="bookkeeping-totals">
+            <% items.each do |key, amount| %>
+              <div><dt><%= bookkeeping_summary_label(key) %></dt><dd><%= "+" if amount.positive? %><%= euro(amount) %></dd></div>
+            <% end %>
+          </dl>
+        <% end %>
+        <% if @report.imports.any? %><p>Übernommene Beträge sind in den Kategorien enthalten.</p><% end %>
+      </details>
+    <% else %>
+      <p>Für <%= @year %> gibt es bisher keine Beträge, die den Gewinn verändern. Rechnungen zählen erst mit dem Zahlungseingang.</p>
+    <% end %>
     <details><summary>Einlagen und Entnahmen ansehen</summary>
       <dl class="bookkeeping-totals">
         <div><dt>Einlagen einschließlich Sacheinlagen</dt><dd><%= euro(@report.deposits) %></dd></div>

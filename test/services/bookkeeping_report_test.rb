@@ -83,8 +83,26 @@ class BookkeepingReportTest < ActiveSupport::TestCase
     @workspace.euer_adjustments.create!(year: 2026, field_key: "interest_addback", amount: 50, description: "Anlage SZ")
     assert_equal 1000, report.income
     assert_equal 650, report.surplus
+    assert_equal(-350, report.profit_corrections)
+    assert_equal({ "iab_deduction" => -300, "method_change" => -100, "interest_addback" => 50 }, report.profit_breakdown[:corrections])
     invalid = @workspace.euer_adjustments.new(year: 2026, field_key: "profit_total", amount: 100, description: "Ungültig")
     assert_not invalid.valid?
+  end
+
+  test "Gewinnaufstellung verrechnet Erstattungen und Kürzungen ohne Einlagen und Davon-Beträge" do
+    entry(amount: "250,01", payment_account: "private")
+    entry(kind: "expense", category: "expense_phone", amount: "70,02", payment_account: "private")
+    entry(kind: "expense", category: "expense_phone", amount: "10,01", reversal: true)
+    { "expense_disallowed" => 5, "income_small_details" => 25 }.each do |key, amount|
+      @workspace.euer_adjustments.create!(year: 2026, field_key: key, amount: amount, description: "Test")
+    end
+    result = report
+    assert_equal({ "income_small" => BigDecimal("250.01") }, result.profit_breakdown[:income])
+    assert_equal({ "expense_phone" => BigDecimal("-60.01"), "expense_disallowed" => 5 }, result.profit_breakdown[:expenses])
+    assert_equal BigDecimal("55.01"), result.expenses
+    assert_equal 195, result.surplus
+    assert_equal result.surplus, result.profit_breakdown.values.sum { |items| items.values.sum }
+    assert report(2025).profit_breakdown.values.all?(&:empty?)
   end
 
   test "EÜR and AVEÜR use separate verified year mappings and omit mappings for other years" do

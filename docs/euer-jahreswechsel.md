@@ -3,6 +3,25 @@
 Vorliegender Jahresvergleich:
 [Änderungsprotokoll EÜR 2026 gegenüber 2025](euer-aenderungsprotokoll-2026.md).
 
+## Vorbereitung für 2027
+
+Beim ersten Abgleich am 17. Dezember 2026 war kein amtlicher Vordruck für
+2027 auffindbar. Die bisher verwendeten Werte stehen im aktuellen Gesetzestext.
+[§ 4 Abs. 4a und Abs. 5 Satz 1 Nr. 2 EStG](https://www.gesetze-im-internet.de/estg/__4.html)
+nennt 2.050 Euro bei der Begrenzung nicht abziehbarer Schuldzinsen und
+70 Prozent für angemessene, nachgewiesene geschäftliche Bewirtung.
+[§ 6 Abs. 2 EStG](https://www.gesetze-im-internet.de/estg/__6.html)
+nennt die Grenze von 800 Euro für den Sofortabzug geringwertiger Wirtschaftsgüter.
+Vor der Freigabe für 2027 bleiben die zeitliche Anwendbarkeit, weitere
+Jahresregeln, Informationswerte in `Steuerwerte` und der Formularvergleich zu prüfen.
+
+Mit `RAILS_ENV=test bin/rails runner script/operations/check_year.rb` lassen
+sich fehlende Jahresstände ermitteln. Der Browser-Test „Dezemberrechnung“
+in `test/system/invoice_form_test.rb` prüft die Buchung einer Januarzahlung
+bis zur EÜR und den Rückwechsel zum Vorjahr.
+
+## Ablauf für jedes neue Jahr
+
 Formular und Berechnungsregeln werden getrennt gepflegt. Ein neues Formularjahr
 in `EuerFields` bestätigt keine steuerlichen Berechnungsregeln.
 

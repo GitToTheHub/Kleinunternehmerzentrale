@@ -123,6 +123,10 @@ module BookkeepingEntriesHelper
     EVERYDAY_CATEGORIES.fetch(key, EuerFields.selection_label(key))
   end
 
+  def bookkeeping_summary_label(key)
+    EVERYDAY_CATEGORIES.fetch(key) { EuerFields::DEFINITIONS.fetch(key).label }
+  end
+
   EVERYDAY_CATEGORIES = {
     "income_small" => "Geld von Kunden für Leistungen oder Waren",
     "expense_phone" => "Telefon und Internet – zum Beispiel Mobilfunkvertrag",
