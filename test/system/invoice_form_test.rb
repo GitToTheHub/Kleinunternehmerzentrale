@@ -46,6 +46,7 @@ class InvoiceFormTest < ApplicationSystemTestCase
     page.execute_script("localStorage.clear(); sessionStorage.clear()")
     resize_browser(390, 900)
     click_link "Entwurf", match: :first
+    click_button "Ohne Vorschläge"
     assert_selector "#invoice-step-dates"
     top = page.evaluate_async_script("const done = arguments[0]; requestAnimationFrame(() => requestAnimationFrame(() => done(document.getElementById('invoice-step-dates').getBoundingClientRect().top)))")
     assert_in_delta 0, top, 12

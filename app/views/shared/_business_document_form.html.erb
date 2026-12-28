@@ -24,8 +24,12 @@
     { html: { class: "invoice-form", data: { currency_url_value: exchange_rate_invoices_path, controller: "currency invoice-number invoice-wizard invoice-draft customer-select invoice-payment order-billing", order_billing_linked_value: @invoice.sales_document_id.present?, order_billing_total_value: @invoice.sales_document&.total_amount || 0, order_billing_prior_value: prior_order_amount, order_billing_prior_paid_value: prior_paid_amount, invoice_number_url_value: next_number_invoices_path, invoice_draft_delete_url_value: (@draft.persisted? ? discard_invoice_draft_invoices_path(draft_id: @draft.id) : draft_invoices_path), invoice_draft_persisted_value: @draft.persisted?, invoice_draft_content_value: @invoice.errors.any? || params[:copy_from].present?, invoice_draft_url_value: (@draft.persisted? ? save_invoice_draft_invoices_path(draft_id: @draft.id) : draft_invoices_path), action: "input->order-billing#update change->order-billing#update keydown@window->invoice-draft#saveShortcut:capture change->invoice-payment#update input->currency#dateChanged change->currency#dateChanged input->invoice-number#update change->invoice-number#update input->customer-select#changed change->customer-select#changed focusin->invoice-wizard#activate focusin->invoice-draft#rememberSection submit->customer-select#review submit->invoice-wizard#submit submit->invoice-draft#prepareSubmit input->invoice-draft#schedule change->invoice-draft#schedule", invoice_wizard_saved_profile_value: @profile.persisted? && @invoice.errors.empty?, hourly_rate: @invoice.seller_hourly_rate } } }
   else
     { url: (document.persisted? ? sales_document_path(document) : sales_documents_path), method: (document.persisted? ? :patch : :post), html: { class: "invoice-form", data: { controller: "sales-document invoice-wizard customer-select invoice-number", invoice_number_url_value: next_number_sales_documents_path(document_id: document.id), action: "input->invoice-number#update change->invoice-number#update keydown@window->sales-document#saveShortcut:capture focusin->invoice-wizard#activate submit->invoice-wizard#submit", invoice_wizard_saved_profile_value: @profile.persisted? && document.errors.empty?, hourly_rate: @invoice.seller_hourly_rate } } }
-  end %>
+  end
+    form_options[:html][:data][:controller] += " address-permission"
+    form_options[:html][:data][:action] += " storage@window->address-permission#restore turbo:before-cache@document->address-permission#beforeCache" %>
   <%= form_with model: @invoice, authenticity_token: form_authenticity_token, **form_options do |form| %>
+    <%= render "shared/address_permission" %>
+    <p role="status" hidden data-address-permission-target="warning">Dein Browser kann die Einstellung für Adressvorschläge nicht speichern. Sie gilt nur in diesem Formular.</p>
     <% if invoice_mode %>
     <%= form.hidden_field :sales_document_id if @invoice.sales_document_id.present? %>
     <%= form.hidden_field :billing_root_id if @invoice.billing_root_id.present? %>
@@ -56,6 +60,14 @@
     </section>
 
     <% end %>
+
+    <div class="field checkbox-field">
+      <label class="checkbox-label">
+        <input type="checkbox" autocomplete="off" aria-describedby="address-suggestions-help" data-address-permission-target="checkbox" data-action="input->address-permission#ignoreFormEvent change->address-permission#choose:stop focusin->address-permission#ignoreFormEvent">
+        <span>Adressvorschläge von Photon</span>
+      </label>
+      <small id="address-suggestions-help">Wenn du die Vorschläge aktivierst, erhält Photon ab vier Zeichen deine Eingabe im Straßenfeld und deine IP-Adresse. Bei der Hausnummernsuche kommen PLZ und Ort dazu. Das gilt für deine eigene Adresse und für Kundenadressen. <%= link_to "Datenschutz", datenschutz_path(anchor: "adressvorschlaege"), target: "_blank", rel: "noopener" %></small>
+    </div>
 
     <section class="invoice-step" data-invoice-wizard-target="step" aria-labelledby="invoice-step-seller">
       <div class="invoice-step__heading"><span class="invoice-step__number" aria-hidden="true">1</span><h2 id="invoice-step-seller" tabindex="-1">Deine Angaben</h2></div>
@@ -90,12 +102,11 @@
           <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 11-8 11S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>
           Adresse
         </h3>
-        <div class="field field--wide address-autocomplete" data-controller="address-autocomplete" data-address-autocomplete-prefix-value="seller">
+        <div class="field field--wide address-autocomplete" data-controller="address-autocomplete" data-address-permission-target="field" data-address-autocomplete-prefix-value="seller">
           <%= invoice_field_label(form, :seller_street, "Straße und Hausnummer") %>
           <%= form.text_field :seller_street, required: true, autocomplete: "section-seller address-line1", role: "combobox", aria: { autocomplete: "list", expanded: "false" }, data: { address_autocomplete_target: "street", action: "input->address-autocomplete#search keydown->address-autocomplete#keydown blur->address-autocomplete#hide" } %>
           <small class="address-status" role="status" hidden data-address-autocomplete-target="status">Suche läuft … das kann einige Sekunden dauern.</small>
           <ul class="address-suggestions" role="listbox" hidden data-address-autocomplete-target="list"></ul>
-          <small>Beim Tippen schlägt die App Adressen vor. Dafür werden deine Eingabe und deine IP-Adresse an den Dienst Photon gesendet (<%= link_to "Datenschutz", datenschutz_path %>).</small>
         </div>
         <div class="address-row">
         <div class="field"><%= invoice_field_label(form, :seller_postal_code, "Postleitzahl") %><%= form.text_field :seller_postal_code, required: true, autocomplete: "section-seller postal-code" %></div>
@@ -202,12 +213,11 @@
           <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 11-8 11S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>
           Adresse
         </h3>
-        <div class="field field--wide address-autocomplete" data-controller="address-autocomplete" data-address-autocomplete-prefix-value="buyer">
+        <div class="field field--wide address-autocomplete" data-controller="address-autocomplete" data-address-permission-target="field" data-address-autocomplete-prefix-value="buyer">
           <%= invoice_field_label(form, :buyer_street, "Straße und Hausnummer") %>
           <%= form.text_field :buyer_street, required: true, autocomplete: "off", role: "combobox", aria: { autocomplete: "list", expanded: "false" }, data: { address_autocomplete_target: "street", action: "input->address-autocomplete#search keydown->address-autocomplete#keydown blur->address-autocomplete#hide" } %>
           <small class="address-status" role="status" hidden data-address-autocomplete-target="status">Suche läuft … das kann einige Sekunden dauern.</small>
           <ul class="address-suggestions" role="listbox" hidden data-address-autocomplete-target="list"></ul>
-          <small>Beim Tippen schlägt die App Adressen vor. Dafür werden deine Eingabe und deine IP-Adresse an den Dienst Photon gesendet (<%= link_to "Datenschutz", datenschutz_path %>).</small>
         </div>
         <div class="address-row">
         <div class="field"><%= invoice_field_label(form, :buyer_postal_code, "Postleitzahl") %><%= form.text_field :buyer_postal_code, required: true, autocomplete: "off" %></div>

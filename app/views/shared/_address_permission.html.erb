@@ -1,0 +1,12 @@
+<dialog class="form-popover customer-update-dialog" aria-labelledby="address-permission-title" aria-describedby="address-permission-info" data-address-permission-target="dialog">
+  <div class="form-popover__heading">
+    <h2 tabindex="-1" id="address-permission-title">Möchtest du Adressvorschläge nutzen?</h2>
+  </div>
+  <p id="address-permission-info">Wenn du Adressvorschläge aktivierst, sendet dein Browser beim Tippen im Straßenfeld ab vier Zeichen deine Eingabe und deine IP-Adresse an Photon. Bei der Hausnummernsuche kommen PLZ und Ort dazu. Das gilt für deine eigene Adresse und für Kundenadressen.</p>
+  <p>Photon ist ein frei zugänglicher Dienst auf Basis von OpenStreetMap. Der Anbieter komoot hat seinen Sitz in Deutschland.</p>
+  <p>Dieser Browser merkt sich deine Wahl für Rechnungen, Angebote und Aufträge. Du kannst sie jederzeit direkt vor dem Abschnitt „Deine Angaben“ ändern. <%= link_to "Datenschutz", datenschutz_path(anchor: "adressvorschlaege"), target: "_blank", rel: "noopener" %></p>
+  <div class="customer-update-dialog__actions">
+    <button type="button" class="button button--secondary" data-action="address-permission#choose" data-dialog-safe-action data-address-permission-enabled-param="false"><%= button_label("Ohne Vorschläge", icon: :cancel) %></button>
+    <button type="button" class="button button--primary" data-action="address-permission#choose" data-address-permission-enabled-param="true"><%= button_label("Vorschläge aktivieren", icon: :check) %></button>
+  </div>
+</dialog>

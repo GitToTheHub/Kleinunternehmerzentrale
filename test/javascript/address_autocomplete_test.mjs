@@ -16,9 +16,10 @@ const Autocomplete = runInNewContext(source.replace(/^import .*\n/, "").replace(
 
 function setup() {
   const controller = new Autocomplete()
-  controller.streetTarget = { value: "Beispielstraße 6", setAttribute(name, value) { this[name] = value } }
+  controller.streetTarget = { removeAttribute(name) { delete this[name] }, value: "Beispielstraße 6", setAttribute(name, value) { this[name] = value } }
   controller.listTarget = { hidden: false, children: [], replaceChildren() { this.children = [] }, appendChild(item) { this.children.push(item) } }
   controller.statusTarget = { hidden: false }
+  controller.enabledValue = true
   controller.connect()
   return controller
 }
@@ -145,4 +146,22 @@ test("typing a house number keeps the selected town while changing the street re
   await timer()
   assert.equal(new URL(urls[1], "https://example.test").searchParams.get("q"), "Hauptstraße")
   assert.equal(controller.selectedStreet, null)
+})
+
+test("Ohne Freigabe und nach Abschalten bleibt die Adresse lokal", async () => {
+  const controller = setup()
+  controller.enabledValue = false
+  controller.enabledValueChanged()
+  controller.search({ isTrusted: true })
+  assert.equal(timer, null)
+  controller.enabledValue = true
+  controller.search({ isTrusted: true })
+  const pending = timer
+  controller.enabledValue = false
+  controller.enabledValueChanged()
+  let sent = false
+  respond = () => { sent = true }
+  await pending()
+  assert.equal(sent, false)
+  assert.equal(timer, null)
 })

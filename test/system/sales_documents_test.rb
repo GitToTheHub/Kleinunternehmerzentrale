@@ -210,6 +210,7 @@ class SalesDocumentsTest < ApplicationSystemTestCase
     visit invoices_path
     click_link "Angebot erstellen"
     assert_current_path new_sales_document_path
+    click_button "Ohne Vorschläge"
     fill_parties
     fill_in "invoice_invoice_lines_attributes_0_description", with: "Vereinbarter Umfang"
     select "Pauschal", from: "invoice_invoice_lines_attributes_0_unit_code"

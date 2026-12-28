@@ -1,6 +1,50 @@
 require "application_system_test_case"
 
 class SiteNavigationTest < ApplicationSystemTestCase
+  test "Adressvorschläge gelten für beide Adressen und alle drei Dokumentarten" do
+    viewport(390)
+    page.visit new_sales_document_path
+    assert_selector "dialog[open]", text: "Möchtest du Adressvorschläge nutzen?"
+    assert_text "OpenStreetMap"
+    assert_link "Datenschutz", href: datenschutz_path(anchor: "adressvorschlaege")
+    assert_no_horizontal_overflow
+    click_button "Vorschläge aktivieren"
+    assert_selector "[data-address-autocomplete-enabled-value=true]", count: 2
+
+    page.visit new_sales_document_path(kind: "order")
+    assert_selector "[data-address-autocomplete-enabled-value=true]", count: 2
+    assert_no_selector "dialog[open]"
+    page.execute_script <<~JS
+      const fetchOriginal = window.fetch
+      window.fetch = (url, options) => String(url).startsWith("https://photon.")
+        ? Promise.resolve(new Response(JSON.stringify({features: []})))
+        : fetchOriginal(url, options)
+    JS
+    %w[seller buyer].each do |prefix|
+      within "[data-address-autocomplete-prefix-value=#{prefix}]" do
+        fill_in "invoice_#{prefix}_street", with: "Musterweg"
+        assert_text "Keine passende Adresse gefunden"
+      end
+    end
+    find(".invoice-seller-details > summary").click
+    assert_no_selector ".invoice-seller-details[open]"
+    assert_checked_field "Adressvorschläge von Photon"
+    uncheck "Adressvorschläge von Photon"
+    assert_no_selector "dialog[open]"
+    assert_selector "[data-address-autocomplete-enabled-value=false]", count: 2, visible: :all
+    assert_no_text "Keine passende Adresse gefunden"
+
+    page.visit new_invoice_path
+    assert_selector "[data-address-autocomplete-enabled-value=false]", count: 2
+    assert_no_selector "dialog[open]"
+    assert_selector '.invoice-form > .checkbox-field:has(input[aria-describedby="address-suggestions-help"]) + section[aria-labelledby="invoice-step-seller"]'
+    assert_selector "#address-suggestions-help", text: /IP-Adresse.*PLZ und Ort.*Kundenadressen/
+    assert_unchecked_field "Adressvorschläge von Photon"
+    check "Adressvorschläge von Photon"
+    assert_selector "[data-address-autocomplete-enabled-value=true]", count: 2
+    assert_no_horizontal_overflow
+  end
+
   test "Tastaturreihenfolge gilt appweit und berücksichtigt nachgeladene Elemente" do
     visit new_invoice_path
     assert_selector ".site-nav a[href='#{invoices_path}'][tabindex='0']", visible: :all

@@ -4,7 +4,7 @@ import { Controller } from "@hotwired/stimulus"
 // Dabei werden die getippten Zeichen und die IP-Adresse an den Dienst übertragen (siehe Datenschutzerklärung).
 export default class extends Controller {
   static targets = ["street", "list", "status"]
-  static values = { prefix: String, url: { type: String, default: "https://photon.komoot.io/api/" } }
+  static values = { enabled: Boolean, prefix: String, url: { type: String, default: "https://photon.komoot.io/api/" } }
 
   connect() {
     this.results = []
@@ -18,11 +18,16 @@ export default class extends Controller {
     this.abort?.abort()
   }
 
+  enabledValueChanged() {
+    this.selectedStreet = null
+    this.hide()
+  }
+
   search(event) {
     if (this.filling) return
     // Saved customers and website suggestions dispatch input events for autosave.
     // Only a user's own edits should start an address lookup.
-    if (!event?.isTrusted) {
+    if (!this.enabledValue || !event?.isTrusted) {
       this.selectedStreet = null
       return this.hide()
     }
@@ -42,6 +47,7 @@ export default class extends Controller {
   }
 
   async fetchResults(query) {
+    if (!this.enabledValue) return
     const selectedStreet = this.selectedStreet
     this.abort?.abort()
     const controller = new AbortController()
@@ -93,6 +99,7 @@ export default class extends Controller {
   }
 
   render() {
+    this.streetTarget.removeAttribute("aria-activedescendant")
     this.listTarget.replaceChildren()
     this.active = -1
     if (this.results.length === 0) {
@@ -106,7 +113,9 @@ export default class extends Controller {
 
     this.results.forEach((address, index) => {
       const item = document.createElement("li")
+      item.id = `${this.streetTarget.id}-suggestion-${index}`
       item.setAttribute("role", "option")
+      item.setAttribute("aria-selected", "false")
       item.textContent = [address.street, [address.postalCode, address.city].filter(Boolean).join(" ")].filter(Boolean).join(", ")
       item.addEventListener("mousedown", (event) => {
         event.preventDefault()
@@ -125,17 +134,25 @@ export default class extends Controller {
       event.preventDefault()
       const step = event.key === "ArrowDown" ? 1 : -1
       this.highlight((this.active + step + this.results.length) % this.results.length)
-    } else if (event.key === "Enter" && this.active >= 0) {
+    } else if (event.key === "Enter") {
       event.preventDefault()
-      this.choose(this.active)
+      if (this.active >= 0) this.choose(this.active)
     } else if (event.key === "Escape") {
+      event.preventDefault()
+      event.stopPropagation()
       this.hide()
     }
   }
 
   highlight(index) {
     this.active = index
-    Array.from(this.listTarget.children).forEach((item, i) => item.classList.toggle("is-active", i === index))
+    Array.from(this.listTarget.children).forEach((item, i) => {
+      item.classList.toggle("is-active", i === index)
+      item.setAttribute("aria-selected", String(i === index))
+    })
+    const active = this.listTarget.children[index]
+    this.streetTarget.setAttribute("aria-activedescendant", active.id)
+    active.scrollIntoView({ block: "nearest", inline: "nearest" })
   }
 
   choose(index) {
@@ -175,6 +192,7 @@ export default class extends Controller {
     this.listTarget.hidden = true
     this.statusTarget.hidden = true
     this.results = []
+    this.streetTarget.removeAttribute("aria-activedescendant")
     this.streetTarget.setAttribute("aria-expanded", "false")
   }
 }
