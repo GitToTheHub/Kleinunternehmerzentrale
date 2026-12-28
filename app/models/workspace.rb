@@ -20,6 +20,7 @@ class Workspace < ApplicationRecord
   has_secure_password validations: false
   serialize :completed_steps, type: Array, coder: JSON
   has_many :bookkeeping_entries
+  has_many :booking_events
   has_many :business_assets
   has_many :euer_statements
   has_many :euer_expense_policies
@@ -100,6 +101,7 @@ class Workspace < ApplicationRecord
   # Löscht den ganzen Bereich mit allen Rechnungen und Kundendaten.
   def erase!
     transaction do
+      BookingEvent.where(workspace_id: id).delete_all
       BookkeepingEntry.where(workspace_id: id).delete_all
       InvoiceLine.where(invoice_id: Invoice.where(workspace_id: id).select(:id)).delete_all
       Invoice.where(workspace_id: id).delete_all

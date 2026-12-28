@@ -1,0 +1,18 @@
+<% content_for :title, "Buchungsverlauf" %>
+<main>
+  <h1>Buchungsverlauf</h1>
+  <p>Hier siehst du ab Einführung des Verlaufs, wann Einzelbuchungen erfasst, geändert oder gelöscht wurden.
+    Die Liste enthält keine früheren Freitexte und ersetzt kein Belegarchiv.</p>
+  <%= link_to button_label("Zur Buchhaltung", icon: :back), bookkeeping_entries_path, class: "button button--secondary" %>
+  <% if @events.empty? %><p>Noch keine Vorgänge im Verlauf.</p><% end %>
+  <% @events.first(50).each do |event| %>
+    <section>
+      <h2><%= BookingEvent::OPERATIONS.fetch(event.operation) %> · <%= BookkeepingEntry::KINDS.fetch(event.kind) %> vom <%= l(event.paid_on) %></h2>
+      <p><%= event.created_at.in_time_zone.strftime("%d.%m.%Y um %H:%M Uhr") %> · Buchung <%= event.entry_id %>
+        · <% if event.previous_amount %><%= euro(event.previous_amount) %> → <% end %><%= euro(event.amount) %></p>
+      <% if event.fields.any? %><p>Geändert wurden <%= event.fields.map { |field| BookingEvent::FIELDS.fetch(field) }.to_sentence %>.</p><% end %>
+      <% if (entry = @entries[event.entry_id]) %><%= link_to "Aktuelle Buchung öffnen", edit_bookkeeping_entry_path(entry) %><% end %>
+    </section>
+  <% end %>
+  <% if @events.size > 50 %><%= link_to "Ältere Vorgänge", history_bookkeeping_entries_path(before: @events[49].id) %><% end %>
+</main>

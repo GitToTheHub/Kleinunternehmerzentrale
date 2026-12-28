@@ -15,6 +15,7 @@
   <% @report.warnings.each do |message| %><div class="flash-message flash-message--alert" role="status"><%= message %></div><% end %>
   <%= render "imports" %>
   <h2>Erfasste Buchungen <%= @year %></h2>
+  <p><%= link_to "Buchungsverlauf ansehen", history_bookkeeping_entries_path %></p>
   <p>Privat bezahlte betriebliche Kosten werden automatisch auch als Einlage berücksichtigt. Solche Geldbewegungen erscheinen mit einem Link zu ihrer Quelle; du brauchst sie nur einmal zu erfassen.</p>
   <% BookkeepingEntriesHelper::BOOKING_ACTIONS.each do |kind, action| %>
     <section id="<%= kind %>">

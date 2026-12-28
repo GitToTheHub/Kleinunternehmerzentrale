@@ -18,6 +18,9 @@ class DataExport
       add(zip, "positionen.csv", lines_csv(invoices))
       add(zip, "kunden.csv", customers_csv)
       add(zip, "absender.csv", profile_csv)
+      if @workspace.booking_events.exists?
+        add(zip, "buchungsverlauf.json", JSON.pretty_generate(@workspace.booking_events.order(:id).map { |event| event.attributes.except("workspace_id") }))
+      end
       if @workspace.bookkeeping_entries.exists?
         add(zip, "buchhaltung.csv", csv(%w[Zahlungsdatum Steuerjahr Art Kategorie Beschreibung Belegnummer Betrag_EUR Steueranteil_EUR Abziehbar_Prozent Konto Rueckzahlung Rechnung_ID Urspruenglicher_Vorgang_ID Betrieblich_Prozent Nutzungsbegruendung Bargeldverwendung Bargeld_privat_EUR],
           @workspace.bookkeeping_entries.order(:paid_on, :id).map { |e| [ e.paid_on, e.effective_year, BookkeepingEntry::KINDS.fetch(e.kind), e.effective_category, e.description, e.reference, e.amount, e.vat_amount, e.deductible_percent, e.payment_account, e.reversal, e.invoice_id, e.original_entry_id, e.business_percent, e.usage_notes, e.cash_usage, e.cash_private_amount ] }))

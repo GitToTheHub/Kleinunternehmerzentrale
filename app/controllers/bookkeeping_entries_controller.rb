@@ -10,6 +10,13 @@ class BookkeepingEntriesController < ApplicationController
     end
   end
 
+  def history
+    scope = current_workspace ? current_workspace.booking_events : BookingEvent.none
+    scope = scope.where("id < ?", params[:before].to_s.to_i) if params[:before].present?
+    @events = scope.order(id: :desc).limit(51).to_a
+    @entries = current_workspace ? current_workspace.bookkeeping_entries.where(id: @events.map(&:entry_id)).index_by(&:id) : {}
+  end
+
   def annual
     redirect_to bookkeeping_entries_path(year: selected_year)
   end

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_07_090000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_17_090000) do
   create_table "asset_depreciations", force: :cascade do |t|
     t.integer "business_asset_id", null: false
     t.integer "year", null: false
@@ -34,6 +34,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_07_090000) do
     t.datetime "updated_at", null: false
     t.index ["business_asset_id", "year"], name: "index_asset_private_uses_on_business_asset_id_and_year", unique: true
     t.index ["business_asset_id"], name: "index_asset_private_uses_on_business_asset_id"
+  end
+
+  create_table "booking_events", force: :cascade do |t|
+    t.integer "workspace_id", null: false
+    t.integer "entry_id", null: false
+    t.string "operation", null: false
+    t.string "kind", null: false
+    t.date "paid_on", null: false
+    t.decimal "amount", precision: 12, scale: 2, null: false
+    t.decimal "previous_amount", precision: 12, scale: 2
+    t.json "fields", default: [], null: false
+    t.datetime "created_at", null: false
+    t.index ["workspace_id", "id"], name: "index_booking_events_on_workspace_id_and_id"
   end
 
   create_table "bookkeeping_entries", force: :cascade do |t|
@@ -311,6 +324,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_07_090000) do
 
   add_foreign_key "asset_depreciations", "business_assets"
   add_foreign_key "asset_private_uses", "business_assets"
+  add_foreign_key "booking_events", "workspaces"
   add_foreign_key "bookkeeping_entries", "bookkeeping_entries", column: "original_entry_id"
   add_foreign_key "bookkeeping_entries", "invoices"
   add_foreign_key "bookkeeping_entries", "workspaces"

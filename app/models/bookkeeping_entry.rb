@@ -44,6 +44,9 @@ class BookkeepingEntry < ApplicationRecord
   validate :invoice_payment_rules
   validate :settled_payment_unchanged
   before_destroy :protect_settled_payment
+  after_create { BookingEvent.record!(self, "create") }
+  after_update { BookingEvent.record!(self, "update") }
+  after_destroy { BookingEvent.record!(self, "destroy") }
   validate :refund_rules
   validate :outside_imported_period
   validates :invoice_id, uniqueness: true, allow_nil: true

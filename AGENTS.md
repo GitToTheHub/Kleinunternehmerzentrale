@@ -32,7 +32,7 @@
 - Die Anwendung befindet sich noch in der Entwicklung und ist nicht öffentlich verfügbar.
 - Aktuell existiert nur ein persönlicher Nutzeraccount mit echten Buchhaltungsdaten.
 - Bestehende Rechnungs-, Buchhaltungs- und Nutzerdaten müssen bei Änderungen erhalten bleiben. Keine unbeauftragten Änderungen oder Löschungen dieser Daten.
-- Neue gespeicherte Informationen müssen beim persönlichen Datenexport und bei der vollständigen Workspace-Löschung berücksichtigt werden.
+- `BookingEvent` dokumentiert Einzelbuchungen ab Einführung ohne Freitexte und fließt nicht in Berechnungen ein. Neue gespeicherte Informationen müssen beim persönlichen Datenexport und bei der vollständigen Workspace-Löschung berücksichtigt werden.
 - Während der Entwicklung dürfen unnötige Datenbankstrukturen, veraltete Funktionen und technische Altlasten bereinigt werden, sofern keine wichtigen Daten verloren gehen.
 - Vor dem öffentlichen Start soll eine gezielte Bereinigung des Projekts erfolgen. Dabei können auch Migrationen konsolidiert werden, solange bestehende Daten sicher übernommen werden.
 - Destruktive Datenbankänderungen und größere Datenmigrationen nur nach vorheriger Prüfung und mit geeigneter Datensicherung durchführen.

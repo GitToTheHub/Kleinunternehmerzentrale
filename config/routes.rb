@@ -24,6 +24,7 @@ Rails.application.routes.draw do
   get "buchhaltung/geraete", to: redirect("/anlagegueter/new")
   resources :bookkeeping_entries, path: "buchhaltung", except: :show do
     collection do
+      get "verlauf", action: :history, as: :history
       get "euer-vorbereiten", action: :prepare_euer, as: :prepare_euer
     end
     member do

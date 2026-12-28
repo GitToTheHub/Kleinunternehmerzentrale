@@ -5,6 +5,32 @@ class BookkeepingEntriesControllerTest < ActionDispatch::IntegrationTest
     { paid_on: "2026-10-12", kind: "income", description: "Kundenzahlung", amount: "123,45", reference: "RE-1" }
   end
 
+  test "Buchungsverlauf bleibt im eigenen Bereich, vermeidet Freitexte und wird exportiert und gelöscht" do
+    post bookkeeping_entries_url, params: { bookkeeping_entry: attributes }
+    entry = BookkeepingEntry.last
+    patch bookkeeping_entry_url(entry), params: { bookkeeping_entry: attributes.merge(amount: "222,00", description: "Privater Text") }
+    get history_bookkeeping_entries_url
+    assert_select "main", /123,45.*222,00/m
+    assert_select "main", /Beschreibung/
+    assert_select "a[href=?]", edit_bookkeeping_entry_path(entry)
+    assert_not_includes response.body, "Privater Text"
+    other = open_session
+    other.get history_bookkeeping_entries_url
+    assert_not_includes other.response.body, "222,00"
+    delete bookkeeping_entry_url(entry)
+    get history_bookkeeping_entries_url
+    assert_select "main", /Gelöscht/
+    assert_select "a[href=?]", edit_bookkeeping_entry_path(entry), count: 0
+    get export_url
+    Zip::File.open_buffer(response.body) do |zip|
+      events = JSON.parse(zip.read("buchungsverlauf.json"))
+      assert_equal %w[create update destroy], events.pluck("operation")
+      assert_not_includes events.to_s, "Privater Text"
+    end
+    delete account_url
+    assert_not BookingEvent.exists?(workspace_id: entry.workspace_id)
+  end
+
   test "guest can manage payments and download annual preparation" do
     assert_no_difference "Workspace.count" do
       get bookkeeping_entries_url
