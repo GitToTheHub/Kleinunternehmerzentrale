@@ -1,2 +1,24 @@
 #!/usr/bin/env ruby
+require "fileutils"
+
+ARGV.delete("--https")
+
+cert = "tmp/ssl/localhost.crt"
+key = "tmp/ssl/localhost.key"
+FileUtils.mkdir_p("tmp/ssl", mode: 0o700)
+
+unless File.file?(key) && File.file?(cert) &&
+    system("openssl", "x509", "-in", cert, "-checkend", "0", "-noout", out: File::NULL)
+  system("openssl", "req", "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:prime256v1",
+    "-nodes", "-days", "365", "-subj", "/CN=localhost",
+    "-addext", "subjectAltName=DNS:localhost,IP:127.0.0.1,IP:::1",
+    "-addext", "basicConstraints=critical,CA:FALSE", "-addext", "extendedKeyUsage=serverAuth",
+    "-keyout", key, "-out", cert, exception: true)
+end
+
+ENV["PORT"] ||= "4000"
+ENV["PIDFILE"] ||= "tmp/pids/https.pid"
+ENV["LOCAL_HTTPS"] = "1"
+ARGV.push("--binding", "ssl://localhost?key=#{key}&cert=#{cert}")
+
 exec "./bin/rails", "server", *ARGV

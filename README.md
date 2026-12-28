@@ -35,6 +35,29 @@ bin/rails db:prepare
 bin/dev
 ```
 
+### Lokales HTTPS
+
+`bin/dev` startet die App immer über HTTPS unter [https://localhost:4000](https://localhost:4000).
+Für einen anderen HTTPS-Port verwende beispielsweise `PORT=4443 bin/dev`.
+
+Beim ersten Start erzeugt OpenSSL ein selbstsigniertes Zertifikat und einen
+privaten Schlüssel in `tmp/ssl/`. Beide bleiben außerhalb von Git. Nach Ablauf
+wird das Zertifikat beim nächsten HTTPS-Start erneuert. Browser können eine
+Warnung anzeigen, da der Start kein Zertifikat im System als vertrauenswürdig
+einträgt. Die Verbindung lässt sich gezielt mit dem lokalen Zertifikat prüfen:
+
+```sh
+curl --cacert tmp/ssl/localhost.crt https://localhost:4000/up
+```
+
+Bei `Puma compiled without SSL support` lässt sich Puma unter macOS mit
+Homebrew-OpenSSL neu bauen:
+
+```sh
+bundle config set --local build.puma "--with-openssl-dir=$(brew --prefix openssl)"
+bundle pristine puma
+```
+
 ## Qualität prüfen
 
 ```sh
