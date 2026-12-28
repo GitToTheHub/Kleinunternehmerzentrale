@@ -169,24 +169,29 @@ class SiteNavigationTest < ApplicationSystemTestCase
 
   def open_centered_link(label)
     link = find_link(label)
-    # Nach dem Scrollen erst die neue Position zeichnen lassen, bevor Chrome den Tipp verarbeitet.
-    page.evaluate_async_script(<<~JS, link)
-      const [link, done] = arguments
-      document.fonts.ready.then(() => {
-        link.scrollIntoView({block: "center", behavior: "instant"})
-        requestAnimationFrame(() => requestAnimationFrame(() => done(true)))
-      })
-    JS
+    link.execute_script("this.scrollIntoView({block: 'center', behavior: 'instant'})")
     link.assert_matches_selector("a", obscured: false)
     return link.click if page.evaluate_script("innerWidth > 760")
 
-    x, y = link.evaluate_script(<<~JS)
-      (() => {
-        const rect = this.getBoundingClientRect()
-        return [rect.left + rect.width / 2, rect.top + rect.height / 2]
-      })()
+    # Auch das tatsächliche Ziel des Fingertipps prüfen, bevor das Linkziel geladen wird.
+    x, y = page.evaluate_async_script(<<~JS, link)
+      const [target, done] = arguments
+      document.fonts.ready.then(() => requestAnimationFrame(() => requestAnimationFrame(() => {
+        const {left, top, width, height} = target.getBoundingClientRect()
+        window.lastTapPath = null
+        document.addEventListener("touchstart", event => {
+          window.lastTapPath = event.target.closest("a")?.pathname || event.target.tagName
+        }, {capture: true, once: true})
+        done([left + width / 2, top + height / 2])
+      })))
     JS
-    page.driver.browser.execute_cdp("Input.synthesizeTapGesture", x: x, y: y, gestureSourceType: "touch")
+    browser = page.driver.browser
+    browser.execute_cdp("Input.dispatchTouchEvent", type: "touchStart", touchPoints: [ { x: x, y: y } ])
+    begin
+      assert_equal link.evaluate_script("this.pathname"), page.evaluate_script("window.lastTapPath"), "Fingertipp auf #{label}"
+    ensure
+      browser.execute_cdp("Input.dispatchTouchEvent", type: "touchEnd", touchPoints: [])
+    end
   end
 
   def viewport(width, height = 900)
