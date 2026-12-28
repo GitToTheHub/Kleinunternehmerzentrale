@@ -128,6 +128,12 @@ class XrechnungGenerator
     raise "XRechnung fehlt der Rechnungsaussteller" unless seller
 
     ram_namespace = seller.namespace
+    # BT-29 für BR-CO-26 ohne USt-ID. Dieselbe Kennung bleibt als Steuernummer in BT-32 erhalten.
+    seller_id = Nokogiri::XML::Node.new("ID", document)
+    seller_id.namespace = ram_namespace
+    seller_id.content = @invoice.seller_tax_identifier
+    seller.element_children.first.add_previous_sibling(seller_id)
+
     registration = Nokogiri::XML::Node.new("SpecifiedTaxRegistration", document)
     registration.namespace = ram_namespace
     identifier = Nokogiri::XML::Node.new("ID", document)
@@ -202,7 +208,7 @@ class XrechnungGenerator
   def add_staged_billing(xml)
     document = Nokogiri::XML(xml) { |config| config.strict.nonet }
     unless @invoice.cancellation?
-      document.at_xpath("//*[local-name()='ExchangedDocument']/*[local-name()='TypeCode']").content = @invoice.partial_invoice? ? "386" : "380"
+      document.at_xpath("//*[local-name()='ExchangedDocument']/*[local-name()='TypeCode']").content = @invoice.partial_invoice? ? "326" : "380"
     end
     # Die Zahlungsaufstellung bleibt auch im strukturierten Dokument nachvollziehbar.
     header = document.at_xpath("//*[local-name()='ExchangedDocument']")

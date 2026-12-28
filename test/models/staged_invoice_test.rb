@@ -124,7 +124,7 @@ class StagedInvoiceTest < ActiveSupport::TestCase
     assert_equal 700, value.call("DuePayableAmount")
     assert_includes xml.text, advance.invoice_number
     xml = Nokogiri::XML(XrechnungGenerator.new(advance).call)
-    assert_equal "386", xml.at_xpath("//*[local-name()='ExchangedDocument']/*[local-name()='TypeCode']").text
+    assert_equal "326", xml.at_xpath("//*[local-name()='ExchangedDocument']/*[local-name()='TypeCode']").text
   end
 
   test "Export und Umsatzhinweis beruecksichtigen Auftragsbezug und Restbetrag" do
@@ -149,6 +149,43 @@ class StagedInvoiceTest < ActiveSupport::TestCase
     issue("final", 1000, root: advance)
     advance.workspace.erase!
     assert_not Invoice.exists?(advance.id)
+  end
+
+  if ENV["KOSIT_CHECK"] == "1"
+    test "KoSIT akzeptiert reguläre Rechnung, Storno und Teilrechnungen" do
+      travel_to Time.zone.local(2026, 10, 15)
+      issue_sample = lambda do |kind, amount, root = nil, &configure|
+        invoice = build(kind, amount, root: root)
+        invoice.assign_attributes(seller_email: "kontakt@example.org", buyer_email: "kunde@example.org",
+          seller_phone: "+49 30 12345678", seller_tax_identifier: "12/345/67890", seller_vat_id: nil,
+          payment_due_on: Date.new(2026, 10, 30))
+        configure&.call(invoice)
+        invoice.save!
+        invoice
+      end
+      regular = issue_sample.call("regular", 99) do |invoice|
+        workspace = invoice.workspace
+        settings = InvoiceUnits.new(workspace).selection(%w[ANN MTK], name: "Lizenz", plural: "Lizenzen")
+        workspace.update!(workflow_settings: settings)
+        invoice.invoice_lines.build(description: "Betreuung", quantity: 1, unit_price: 240, unit_code: "ANN")
+        invoice.invoice_lines.build(description: "Software", quantity: 2, unit_price: 50, unit_code: workspace.custom_units.keys.sole)
+        invoice.invoice_lines.build(description: "Fläche", quantity: 3, unit_price: 10, unit_code: "MTK")
+      end
+      cancellation = regular.build_cancellation
+      cancellation.save!
+      advance = issue_sample.call("advance", 100)
+      receive(advance)
+      progress = issue_sample.call("progress", 200, advance)
+      receive(progress)
+      final = issue_sample.call("final", 500, advance)
+      directory = Rails.root.join("tmp/kosit")
+      files = [ regular, cancellation, advance, progress, final ].map do |invoice|
+        path = directory.join("#{invoice.cancellation? ? 'storno' : invoice.billing_kind}.xml")
+        path.write(XrechnungGenerator.new(invoice).call)
+        path.to_s
+      end
+      assert system("java", "-jar", "validator.jar", "-s", "scenarios.xml", "-r", directory.to_s, "-o", directory.to_s, *files, chdir: directory)
+    end
   end
 
   private

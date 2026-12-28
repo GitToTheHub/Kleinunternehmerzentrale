@@ -4,7 +4,7 @@ class WorkspacesTest < ActionDispatch::IntegrationTest
   def invoice_params(name = "Kundin GmbH")
     {
       invoice: {
-        issued_on: "2026-10-05", service_on: "2026-10-05", seller_name: "Muster", seller_email: "muster@example.test", seller_street: "Weg 1",
+        issued_on: "2026-10-05", service_on: "2026-10-05", seller_name: "Muster", seller_email: "muster@example.test", seller_phone: "+49 30 12345678", seller_street: "Weg 1",
         seller_postal_code: "20095", seller_city: "Hamburg", seller_country: "DE", seller_tax_identifier: "12/345/67890",
         buyer_name: name, buyer_street: "Straße 2", buyer_postal_code: "10115", buyer_city: "Berlin", buyer_country: "DE",
         invoice_lines_attributes: { "0" => { description: "Arbeit", quantity: "1", unit_price: "10", unit_code: "HUR" } }

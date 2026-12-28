@@ -118,7 +118,7 @@ class DataExport
   end
 
   def xrechnung(invoice)
-    return if invoice.seller_email.blank? || invoice.buyer_email.blank?
+    return unless invoice.xrechnung_contact_complete?
 
     XrechnungGenerator.new(invoice).call
   end

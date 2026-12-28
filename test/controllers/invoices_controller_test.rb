@@ -1036,7 +1036,7 @@ class InvoicesControllerTest < ActionDispatch::IntegrationTest
         seller_postal_code: "20095",
         seller_city: "Hamburg",
         seller_country: "DE",
-        seller_email: "ich@example.de",
+        seller_email: "ich@example.de", seller_phone: "+49 30 12345678",
         seller_tax_identifier: "12/345/67890",
         seller_tax_id_kind: "tax_number",
         buyer_name: "Kundin GmbH",
@@ -1308,11 +1308,24 @@ class InvoicesControllerTest < ActionDispatch::IntegrationTest
     assert_equal "COBADEFFXXX", BusinessProfile.last.bic
   end
 
+  test "ohne Verkäufertelefon bleibt die Rechnung sichtbar und der XML-Download gesperrt" do
+    post invoices_url, params: { invoice: invoice_params_for("Musterkunde").except(:seller_phone) }
+    invoice = Invoice.last
+    get invoice_url(invoice)
+    assert_select ".invoice-email-requirement", /Telefonnummer/
+    assert_select "a[download]", false
+    get xrechnung_invoice_url(invoice)
+    assert_redirected_to invoice_url(invoice)
+    Zip::File.open_buffer(DataExport.new(invoice.workspace).call) do |zip|
+      assert_empty zip.glob("xrechnung/*.xml")
+    end
+  end
+
   def invoice_params_for(buyer_name)
     {
       issued_on: "2026-10-05", service_on: "2026-10-05",
       seller_name: "Muster Software", seller_street: "Beispielstraße 1", seller_postal_code: "20095",
-      seller_city: "Hamburg", seller_country: "DE", seller_email: "ich@example.de",
+      seller_city: "Hamburg", seller_country: "DE", seller_email: "ich@example.de", seller_phone: "+49 30 12345678",
       seller_tax_identifier: "12/345/67890",
       buyer_name: buyer_name, buyer_street: "Hauptstraße 2", buyer_postal_code: "10115",
       buyer_city: "Berlin", buyer_country: "DE", buyer_email: "kunde@example.de",

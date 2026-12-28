@@ -2422,7 +2422,7 @@ class InvoiceFormTest < ApplicationSystemTestCase
   def fill_invoice
     find(".invoice-seller-details > summary").click unless page.has_selector?("#invoice_seller_name", wait: 0)
     {
-      seller_name: "Teststudio Müller", seller_email: "studio@example.test",
+      seller_name: "Teststudio Müller", seller_email: "studio@example.test", seller_phone: "+49 30 12345678",
       seller_street: "Teststraße 1", seller_postal_code: "10115", seller_city: "Berlin",
       seller_tax_identifier: "12/345/67890", buyer_name: "Testkunde GmbH",
       buyer_email: "kunde@example.test", buyer_street: "Kundenweg 2",

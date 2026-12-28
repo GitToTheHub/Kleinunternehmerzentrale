@@ -218,8 +218,8 @@ class InvoicesController < ApplicationController
   end
 
   def xrechnung
-    if @invoice.seller_email.blank? || @invoice.buyer_email.blank?
-      redirect_to @invoice, alert: "Für eine XRechnung benötigst du eine E-Mail-Adresse für dich und deine Kundin oder deinen Kunden."
+    unless @invoice.xrechnung_contact_complete?
+      redirect_to @invoice, alert: "Für eine XRechnung benötigst du deine Telefonnummer und die E-Mail-Adressen beider Seiten."
       return
     end
 

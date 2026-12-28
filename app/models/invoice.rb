@@ -232,6 +232,10 @@ class Invoice < ApplicationRecord
     end
   end
 
+  def xrechnung_contact_complete?
+    seller_email.present? && seller_phone.present? && buyer_email.present?
+  end
+
   def payment_received? = paid? || payment_entry.present?
 
   def initial_payment_valid

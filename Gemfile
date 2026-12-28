@@ -70,7 +70,7 @@ end
 
 gem "rails-i18n", "~> 8.1"
 
-gem "zugpferd", "~> 0.7.0"
+gem "zugpferd", "~> 0.13.0"
 
 # ZIP-Export der eigenen Daten
 gem "rubyzip"

@@ -29,10 +29,10 @@
   <div class="invoice-actions no-print">
     <%= link_to button_label("Alle Rechnungen", icon: :back), invoices_path, class: "button button--secondary" %>
     <button type="button" class="button button--primary" data-controller="print" data-action="print#print"><%= button_label("Drucken oder als PDF speichern", icon: :print) %></button>
-    <% if @invoice.seller_email.present? && @invoice.buyer_email.present? %>
+    <% if @invoice.xrechnung_contact_complete? %>
       <%= link_to button_label("XRechnung herunterladen (XML)", icon: :download), xrechnung_invoice_path(@invoice), class: "button button--secondary", download: "#{@invoice.invoice_number}.xml", data: { turbo: false } %>
     <% else %>
-      <span class="invoice-email-requirement">Für eine XRechnung müssen E-Mail-Adressen für beide Seiten eingetragen sein.</span>
+      <span class="invoice-email-requirement">Für die XRechnung fehlen Kontaktangaben. Erforderlich sind deine Telefonnummer und die E-Mail-Adressen beider Seiten.</span>
     <% end %>
 
   </div>
