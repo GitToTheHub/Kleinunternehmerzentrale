@@ -35,10 +35,23 @@
       <strong>Keine Gegenleistung, keine Sonderrechte:</strong> Wer spendet, bekommt dafür nichts Besonderes. Es gibt keine
       Vorteile, keine Sonderfunktionen und keine Namensnennung. Die Kleinunternehmerzentrale ist für alle gleich nutzbar.
     </p>
-    <p>
-      Spenden sind freiwillig und einmalig oder monatlich möglich, über GitHub Sponsors. Dafür brauchst du ein GitHub-Konto.
-    </p>
-    <p><%= link_to button_label("Über GitHub Sponsors unterstützen", icon: :heart), "https://github.com/sponsors/GitToTheHub", class: "button", target: "_blank", rel: "noopener" %></p>
+    <div class="donation-methods">
+      <div>
+        <h3><%= button_icon(:bank) %> Überweisung</h3>
+        <p>Du kannst direkt auf mein Privatkonto bei der Stadtsparkasse Cuxhaven überweisen.</p>
+        <p>IBAN <span class="donation-address">DE80 2415 0001 0025 3347 31</span></p>
+      </div>
+      <div>
+        <h3><%= button_icon(:email) %> PayPal</h3>
+        <p>Verwende für deine Spende bei PayPal diese E-Mail-Adresse.</p>
+        <p class="donation-address">manuelbeck87@outlook.de</p>
+      </div>
+      <div>
+        <h3><%= button_icon(:heart) %> GitHub Sponsors</h3>
+        <p>Mit einem GitHub-Konto kannst du einmalig oder monatlich spenden.</p>
+        <%= link_to button_label("GitHub Sponsors öffnen", icon: :external), "https://github.com/sponsors/GitToTheHub", class: "button", target: "_blank", rel: "noopener" %>
+      </div>
+    </div>
   </section>
 
   <section aria-labelledby="hinweis">

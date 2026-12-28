@@ -228,6 +228,7 @@ main small { color: var(--muted); font-size: .84rem; }
   background: var(--cream);
 }
 
+.hero__content > .invoice-actions { margin: 0; }
 .hero__content { position: relative; z-index: 1; }
 .eyebrow {
   margin: 0 0 12px;
@@ -365,7 +366,9 @@ input.button, button.button { border: 1px solid transparent; font-family: inheri
 
 .limit-card span, .limit-card small { color: var(--muted); }
 .limit-card strong { margin: 3px 0; color: var(--green-dark); font-size: 1.8rem; letter-spacing: -.04em; }
-.limits__note { grid-column: 2 / 4; margin: -6px 0 0; color: var(--muted); font-size: .9rem; }
+.limits__note, .guides__note { margin: 0; color: var(--muted); font-size: .9rem; }
+.limits__note { grid-column: 2 / 4; }
+.guides__note { margin-top: 16px; }
 
 .guides { margin-top: 72px; }
 .guides > h2 { margin-top: 0; }
@@ -390,7 +393,7 @@ input.button, button.button { border: 1px solid transparent; font-family: inheri
 .guide-card__arrow { position: absolute; right: 22px; bottom: 19px; color: var(--green); font-size: 1.2rem; }
 
 .site-footer { border-top: 1px solid var(--line); background: var(--footer); }
-.site-footer__inner { min-height: 72px; color: var(--muted); font-size: .82rem; }
+.site-footer__inner { flex-wrap: wrap; gap: 12px 24px; padding-block: 16px; min-height: 72px; color: var(--muted); font-size: .82rem; }
 
 @media (max-width: 760px) {
   .site-footer__inner { width: min(100% - 32px, 560px); }
@@ -933,6 +936,11 @@ input[type="checkbox"]:disabled { opacity: .55; cursor: not-allowed; }
 @media (prefers-reduced-motion: reduce) { .imprint-lookup__spinner { animation: none; } }
 .imprint-lookup [data-error="true"] { color: var(--error-text); }
 .donate-promise { padding: 12px 16px; border: 1px solid var(--accent-border); border-radius: 12px; background: var(--mint); }
+.donation-methods > div { padding: 16px 0; }
+.donation-methods > div + div { border-top: 1px solid var(--line); }
+.donation-methods h3 { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--green); }
+.donation-methods p { margin: 6px 0; }
+.donation-address { overflow-wrap: anywhere; font-variant-numeric: tabular-nums; -webkit-user-select: all; user-select: all; }
 
 /* Follow the system setting. Invoice paper keeps the light palette above. */
 @media screen and (prefers-color-scheme: dark) {

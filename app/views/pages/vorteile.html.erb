@@ -57,10 +57,13 @@
     Ein Beispiel dafür ist: „Für diese Leistung gilt die Kleinunternehmerregelung.“
   </p>
   <p>
-    Deine Einnahmen dürfen bestimmte Grenzen nicht überschreiten: im letzten Jahr höchstens
+    Für deinen Gesamtumsatz gelten grundsätzlich folgende Grenzen. Im Vorjahr sind es höchstens
     <%= number_to_currency(Steuerwerte::KLEINUNTERNEHMER_VORJAHRESGRENZE, precision: 0) %>, in diesem Jahr höchstens
     <%= number_to_currency(Steuerwerte::KLEINUNTERNEHMER_LAUFENDE_GRENZE, precision: 0) %>.
-    Bei einer Neugründung gelten besondere Regeln.
+    Im Jahr der Aufnahme deiner Tätigkeit gilt die Grenze von
+    <%= number_to_currency(Steuerwerte::KLEINUNTERNEHMER_VORJAHRESGRENZE, precision: 0) %>.
+    Prüfe dafür die tatsächlich vereinnahmten Beträge und die Ausnahmen in
+    <a href="https://www.gesetze-im-internet.de/ustg_1980/__19.html" rel="noreferrer">§ 19 UStG</a>.
   </p>
 
   <section aria-labelledby="einkommensteuer-krankenversicherung">

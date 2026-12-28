@@ -1,0 +1,20 @@
+<% content_for :title, "Kontakt und Fehlermeldungen" %>
+<main>
+  <h1>Kontakt und Fehlermeldungen</h1>
+  <p>Die Kleinunternehmerzentrale ist kostenlos und wird durch freiwillige Spenden unterstützt.
+    Die App wird weiterentwickelt. Fehler sind möglich. Prüfe deshalb Beträge, Rechnungen und deine EÜR vor der Verwendung.</p>
+  <h2>So erreichst du mich</h2>
+  <p>Schreib an <%= mail_to "email@manuelbeck.software" %>. Melde mögliche Sicherheitsprobleme bitte nur per E-Mail.</p>
+  <p>Allgemeine Fehler und Verbesserungsvorschläge kannst du auch öffentlich auf GitHub melden.</p>
+  <p class="donate-promise">Verwende erfundene Beispiele. Schicke keine Rechnungen, Kundendaten, Steuer- oder Kontonummern,
+    Passwörter oder Anmeldelinks. Prüfe auch Screenshots auf persönliche Angaben.</p>
+  <p><%= link_to button_label("Öffentliche GitHub Issues öffnen", icon: :external), "https://github.com/GitToTheHub/Kleinunternehmerzentrale/issues", class: "button", target: "_blank", rel: "noopener noreferrer" %></p>
+  <h2>Was ist passiert?</h2>
+  <ul>
+    <li>Auf welcher Seite und nach welchen Schritten ist der Fehler aufgetreten?</li>
+    <li>Was hast du erwartet und was hat die App stattdessen angezeigt?</li>
+    <li>Welches Gerät und welchen Browser hast du verwendet?</li>
+  </ul>
+  <h2>Entwicklungsstand</h2>
+  <p>Version <%= Rails.configuration.x.release %>. <%= link_to "Was ist neu?", neuigkeiten_path %></p>
+</main>

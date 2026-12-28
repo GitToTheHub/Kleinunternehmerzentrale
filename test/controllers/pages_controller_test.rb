@@ -1,6 +1,52 @@
 require "test_helper"
 
 class PagesControllerTest < ActionDispatch::IntegrationTest
+  test "Seiten verwenden wechselnde Nonces für die Importmap" do
+    get root_url
+    policy = response.headers.fetch("Content-Security-Policy")
+    nonce = policy[/script-src 'self' 'nonce-([^']+)'/, 1]
+    assert_predicate nonce, :present?
+    assert_select "script[type=importmap][nonce=?]", nonce
+    assert_includes policy, "object-src 'none'"
+    get kontakt_url
+    assert_not_includes response.headers.fetch("Content-Security-Policy"), nonce
+  end
+
+  test "Hinweise und Fehlerseiten führen ohne externe Dienste zum Kontakt" do
+    get nutzung_url
+    assert_select "a[href=?]", kontakt_path
+    %w[400 404 406-unsupported-browser 422 500].each do |code|
+      html = Nokogiri::HTML5(Rails.root.join("public", "#{code}.html").read)
+      assert_equal "de", html.at_css("html")["lang"]
+      assert html.at_css("a[href='/kontakt']")
+      assert_empty html.css("script")
+    end
+  end
+
+  test "Startseite verlinkt das App-Manifest" do
+    get root_url
+    assert_select "link[rel=manifest][href=?]", pwa_manifest_path(format: :json)
+    get pwa_manifest_url(format: :json)
+    assert_response :success
+    assert_equal "/", JSON.parse(response.body).fetch("start_url")
+  end
+
+  test "Beispielbetrieb simuliert eine Zahlung ohne Daten zu speichern" do
+    assert_no_difference [ "Workspace.count", "BookkeepingEntry.count", "Invoice.count" ] do
+      get beispielbetrieb_url
+      assert_select "#ergebnis", /810,00/
+      get beispielbetrieb_url(bezahlt: "1")
+      assert_select "#ergebnis", /1.110,00/
+    end
+  end
+
+  test "Kontakt warnt vor öffentlichen Kundendaten" do
+    get kontakt_url
+    assert_select "a[href^='mailto:']"
+    assert_select "a[href='https://github.com/GitToTheHub/Kleinunternehmerzentrale/issues']"
+    assert_select "main", /keine Rechnungen/
+  end
+
   test "Datenschutzerklärung nennt den Adressdienst Photon" do
     get datenschutz_url
     assert_response :success

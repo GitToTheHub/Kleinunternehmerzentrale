@@ -2,6 +2,7 @@
 
 <main>
   <h1>Was kostet es, ein Kleingewerbe zu gründen?</h1>
+  <%= render "pages/steuerstand" %>
   <p>
     Ein Gewerbe anzumelden kostet meist nicht viel. Hier findest du typische einmalige und laufende Kosten.
     Die Beträge unterscheiden sich je nach Gemeinde und Tätigkeit.
@@ -19,7 +20,7 @@
           je nach Gemeinde unterschiedlich, meist zwischen 15 und 65 Euro
           (z. B. Berlin <%= number_to_currency(Steuerwerte::GEWERBEANMELDUNG_BERLIN, precision: 0) %>,
           online <%= number_to_currency(Steuerwerte::GEWERBEANMELDUNG_BERLIN_ONLINE, precision: 0) %>).
-          In der Praxis können auch nur 23 Euro anfallen, wie bei der ersten Anmeldung 2022 in Geestland.
+          Für meine erste Gewerbeanmeldung in Geestland habe ich 2022 zum Beispiel 23 Euro gezahlt.
           Mehr dazu: <%= link_to "So füllst du die Gewerbeanmeldung aus", gewerbeanmeldung_path %>
         </td>
       </tr>
@@ -56,8 +57,7 @@
       Voraussetzungen und schickt dir gegebenenfalls einen Bescheid.
     </li>
     <li>
-      Ein Grundbeitrag kann je nach IHK unterschiedlich sein. Als Beispiel: Ein Gründer hat 45 Euro pro Jahr gezahlt.
-      Das ist kein bundesweit einheitlicher Betrag.
+      Die Höhe des Grundbeitrags hängt von der jeweiligen IHK ab. Ich habe zum Beispiel 45 Euro pro Jahr gezahlt.
     </li>
     <li>
       Für die Gründer-Erleichterung musst du unter anderem in den fünf Jahren vor der Gründung nicht bereits

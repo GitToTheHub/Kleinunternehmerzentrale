@@ -33,6 +33,14 @@ class RevenueLimitsTest < ActiveSupport::TestCase
     assert_nil notice_for(workspace_with(24_000, on: Date.new(2025, 6, 1)))
   end
 
+  test "Grenzwerte sind Prüfhinweise und keine automatische Entscheidung über den Steuerstatus" do
+    date = Date.new(2026, 3, 1)
+    assert_equal :info, notice_for(workspace_with(25_000, on: date)).level
+    assert_equal :warning, notice_for(workspace_with(100_000, on: date)).level
+    assert_includes notice_for(workspace_with(25_001, on: date)).text, "Gründungsjahr"
+    assert_nil notice_for(workspace_with(25_000, on: Date.new(2025, 6, 1)))
+  end
+
   test "Regelbesteuerte Rechnungen zählen nicht mit" do
     assert_nil notice_for(workspace_with(50_000, on: Date.new(2026, 3, 1), mode: "standard"))
   end

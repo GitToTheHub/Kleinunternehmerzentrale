@@ -1,6 +1,37 @@
 require "application_system_test_case"
 
 class SiteNavigationTest < ApplicationSystemTestCase
+  test "Hinweise und Fehlerseiten bleiben hell und dunkel ohne seitlichen Überlauf" do
+    [ 320, 1400 ].each do |width|
+      viewport(width)
+      %w[light dark].each do |scheme|
+        page.driver.browser.execute_cdp("Emulation.setEmulatedMedia", features: [ { name: "prefers-color-scheme", value: scheme } ])
+        [ nutzung_path, neuigkeiten_path, "/404.html", "/422.html", "/500.html" ].each do |path|
+          visit path
+          assert_selector "main h1", count: 1
+          assert_selector "a[href='#{kontakt_path}']", minimum: 1
+          assert_no_horizontal_overflow
+        end
+      end
+    end
+  end
+
+  test "Einstieg zeigt Simulation und Kontakt mobil und am Desktop" do
+    [ 320, 1400 ].each do |width|
+      viewport(width)
+      visit root_path
+      assert_no_horizontal_overflow
+      click_centered_link "Beispielbetrieb ausprobieren"
+      assert_selector "#ergebnis", text: "810,00"
+      assert_no_horizontal_overflow
+      click_centered_link "Zahlung von 300,00 € simulieren"
+      assert_selector "#ergebnis", text: "1.110,00"
+      click_centered_link "Kontakt & Fehler melden"
+      assert_selector "h1", text: "Kontakt und Fehlermeldungen"
+      assert_no_horizontal_overflow
+    end
+  end
+
   test "Adressvorschläge gelten für beide Adressen und alle drei Dokumentarten" do
     viewport(390)
     page.visit new_sales_document_path
@@ -43,6 +74,15 @@ class SiteNavigationTest < ApplicationSystemTestCase
     check "Adressvorschläge von Photon"
     assert_selector "[data-address-autocomplete-enabled-value=true]", count: 2
     assert_no_horizontal_overflow
+  end
+
+  test "Spendenangaben passen auch auf schmale Smartphones" do
+    visit spenden_path
+    [ 320, 390, 1280 ].each do |width|
+      viewport(width)
+      assert_selector ".donation-address", count: 2
+      assert_no_horizontal_overflow
+    end
   end
 
   test "Tastaturreihenfolge gilt appweit und berücksichtigt nachgeladene Elemente" do
@@ -91,7 +131,7 @@ class SiteNavigationTest < ApplicationSystemTestCase
       assert_operator links.index("Rechnungen"), :<, links.index("Angebote & Aufträge")
       centers = page.evaluate_script("Array.from(document.querySelectorAll('.site-nav > a, .site-nav__button')).map(node => { const rect = node.getBoundingClientRect(); return rect.top + rect.height / 2; })")
       assert_operator centers.max - centers.min, :<=, 1
-      assert_no_overflow
+      assert_no_horizontal_overflow
     end
     page.save_screenshot(Rails.root.join("tmp/screenshots/navigation-desktop.png"))
   end
@@ -105,7 +145,7 @@ class SiteNavigationTest < ApplicationSystemTestCase
       find(".site-nav-toggle").click
       assert_selector ".site-nav", visible: true
       assert_selector "button[aria-expanded=true][aria-controls=site-navigation]"
-      assert_no_overflow
+      assert_no_horizontal_overflow
       find(".site-nav a", text: "Angebote & Aufträge").send_keys(:escape)
       assert_no_selector ".site-nav", visible: true
       assert_selector ".site-nav-toggle:focus"
@@ -124,13 +164,18 @@ class SiteNavigationTest < ApplicationSystemTestCase
 
   private
 
-  def viewport(width)
-    page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: width, height: 900, deviceScaleFactor: 1, mobile: width <= 760)
+  def click_centered_link(label)
+    link = find_link(label)
+    link.execute_script("this.scrollIntoView({block: 'center', behavior: 'instant'})")
+    return link.click if page.evaluate_script("innerWidth > 760")
+
+    x, y = link.evaluate_script("(() => { const r = this.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2] })()")
+    page.driver.browser.execute_cdp("Input.dispatchTouchEvent", type: "touchStart", touchPoints: [ { x: x, y: y } ])
+    page.driver.browser.execute_cdp("Input.dispatchTouchEvent", type: "touchEnd", touchPoints: [])
   end
 
-  def assert_no_overflow
-    assert page.evaluate_script("document.documentElement.scrollWidth <= innerWidth"),
-      page.evaluate_script("JSON.stringify({ viewport: innerWidth, width: document.documentElement.scrollWidth })")
+  def viewport(width)
+    page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: width, height: 900, deviceScaleFactor: 1, mobile: width <= 760)
   end
 
   teardown do

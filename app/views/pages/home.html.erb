@@ -10,8 +10,10 @@
         Für Selbstständige, die die Kleinunternehmerregelung nutzen – egal, ob du gerade startest
         oder schon länger selbstständig bist.
       </p>
-      <%= link_to button_label("Rechnung erstellen", icon: :add), new_invoice_path, class: "button button--primary" %>
-      <%= link_to button_label("Das kannst du damit erledigen", icon: :info), "#buchhaltung", class: "button button--secondary" %>
+      <div class="invoice-actions">
+        <%= link_to button_label("Rechnung erstellen", icon: :add), new_invoice_path, class: "button button--primary" %>
+        <%= link_to button_label("Das kannst du damit erledigen", icon: :info), "#buchhaltung", class: "button button--secondary" %>
+      </div>
     </div>
     <div class="hero__art" aria-hidden="true">
       <div class="hero-card">
@@ -23,6 +25,18 @@
       <span class="hero__spark hero__spark--one"></span>
       <span class="hero__spark hero__spark--two"></span>
     </div>
+  </section>
+
+  <section aria-labelledby="einstieg">
+    <h2 id="einstieg">Was möchtest du machen?</h2>
+    <div class="invoice-actions">
+      <%= link_to button_label("Beispielbetrieb ausprobieren", icon: :book), beispielbetrieb_path, class: "button button--secondary" %>
+      <%= link_to button_label("Zahlung erfassen", icon: :add), new_bookkeeping_entry_path, class: "button button--secondary" %>
+      <%= link_to button_label("Buchhaltung übernehmen", icon: :upload), new_bookkeeping_import_path, class: "button button--secondary" %>
+      <%= link_to button_label("E-Rechnung öffnen", icon: :document), e_invoice_viewer_path, class: "button button--secondary" %>
+      <%= link_to button_label("Gründung planen", icon: :info), "#limits-title", class: "button button--secondary" %>
+    </div>
+    <p>Die App ist in Entwicklung. Fehler sind möglich. Prüfe deine Ergebnisse und <%= link_to "melde Probleme", kontakt_path %>.</p>
   </section>
 
   <%= render "pages/start_guide" %>
@@ -47,7 +61,7 @@
         <span class="guide-card__text">Prüfe deine Jahressummen und bereite die Werte für ELSTER vor. Eine direkte Übermittlung gibt es nicht.</span>
       </article>
     </div>
-    <p class="limits__note">Die App ist in Entwicklung. Sie unterstützt deine Aufzeichnungen, prüft aber nicht, ob deine Buchhaltung steuerlich vollständig und richtig ist.</p>
+    <p class="guides__note">Die App unterstützt deine Aufzeichnungen, prüft aber nicht, ob deine Buchhaltung steuerlich vollständig und richtig ist.</p>
   </section>
 
   <section aria-labelledby="buchhaltung-lernen">

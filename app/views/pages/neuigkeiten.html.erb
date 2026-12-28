@@ -1,0 +1,17 @@
+<% content_for :title, "Was ist neu?" %>
+<main>
+  <h1>Was ist neu?</h1>
+  <p>Dezember 2026 · Version <%= Rails.configuration.x.release %></p>
+  <section>
+    <h2>Dein Konto</h2>
+    <p>In der Rechnungsübersicht siehst du unter „Angemeldete Geräte“, welche Anmeldungen aktiv sind. Du kannst alle anderen Geräte auf einmal abmelden. Nach der Umstellung musst du dich einmal neu anmelden.</p>
+    <p>Beim ersten Öffnen einer Rechnung, eines Angebots oder eines Auftrags entscheidest du, ob du Adressvorschläge nutzen möchtest. Der Browser merkt sich deine Wahl für alle drei Formulare. Direkt vor dem Abschnitt „Deine Angaben“ kannst du sie ändern.</p>
+  </section>
+  <section>
+    <h2>Rechnungen und Buchhaltung</h2>
+    <p>Mit der Suche findest du Rechnungen und Buchungen nach Text, Zeitraum oder Betrag. Die Filter ändern deine Jahressummen nicht.</p>
+    <p>Im <%= link_to "Buchungsverlauf", history_bookkeeping_entries_path %> siehst du seit Einführung der Funktion, wann Einzelbuchungen erfasst, geändert und gelöscht wurden.</p>
+    <p>Im <%= link_to "Beispielbetrieb", beispielbetrieb_path %> kannst du ausprobieren, wie sich eine Zahlung auf den Gewinn auswirkt.</p>
+  </section>
+  <p>Etwas funktioniert nicht? <%= link_to "Fehler melden", kontakt_path %></p>
+</main>

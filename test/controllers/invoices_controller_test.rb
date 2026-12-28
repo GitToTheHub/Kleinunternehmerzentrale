@@ -416,8 +416,8 @@ class InvoicesControllerTest < ActionDispatch::IntegrationTest
     assert_equal "", Invoice.last.seller_email
     get new_invoice_url
     assert_select "input#invoice_seller_email[required]", false
-    assert_select ".invoice-hint__answer", /Nein\. Das gilt dauerhaft/
-    assert_select ".invoice-hint__answer", /Die Pflicht, die ab 2027 und 2028 greift, betrifft nur Unternehmen, die Umsatzsteuer ausweisen\./
+    assert_select ".invoice-hint__answer", /Nein\. Für Leistungen als Kleinunternehmer gilt eine Ausnahme/
+    assert_select ".invoice-hint__answer", /Bei einem Wechsel zur Regelbesteuerung musst du die Voraussetzungen neu prüfen\./
     assert_select ".invoice-hint__answer", /Eine normale PDF- oder Papierrechnung bleibt für dich erlaubt\./
     assert_select ".e-invoice-note", /Empfangen musst du E-Rechnungen aber können, zum Beispiel per E-Mail\./
     assert_select ".invoice-hint__answer a[href='https://www.gesetze-im-internet.de/ustdv_1980/__34a.html'][target='_blank'][rel='noopener']", "§ 34a UStDV"
@@ -991,13 +991,13 @@ class InvoicesControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "h1", "Rechnung erstellen"
-    assert_select ".invoice-hint__answer", /Nein\. Das gilt dauerhaft/
+    assert_select ".invoice-hint__answer", /Nein\. Für Leistungen als Kleinunternehmer gilt eine Ausnahme/
     assert_select ".e-invoice-note", /Empfangen musst du E-Rechnungen aber können, zum Beispiel per E-Mail\./
     assert_select ".e-invoice-note a[href=?][target='_blank'][rel='noopener']", hilfe_path(anchor: "e-rechnung"), text: "Weiteres zur E-Rechnung in der Hilfe"
 
     get hilfe_url
     assert_select "article#e-rechnung", /Seit dem 1\. Januar 2025 müssen auch Kleinunternehmer E-Rechnungen empfangen können/
-    assert_select "article#e-rechnung", /Nein\. Das gilt dauerhaft/
+    assert_select "article#e-rechnung", /Nein\. Für Leistungen als Kleinunternehmer gilt eine Ausnahme/
     get new_invoice_url
     assert_select ".invoice-hint details", false
     assert_select "label", "Webadresse"

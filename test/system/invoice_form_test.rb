@@ -1480,8 +1480,8 @@ class InvoiceFormTest < ApplicationSystemTestCase
     help_window.close
     within "section[aria-labelledby='e-invoice-hint-title']" do
       assert_text "Musst du eine E-Rechnung ausstellen?"
-      assert_text "Das gilt dauerhaft"
-      assert_text "Die Pflicht, die ab 2027 und 2028 greift, betrifft nur Unternehmen, die Umsatzsteuer ausweisen."
+      assert_text "Für Leistungen als Kleinunternehmer gilt eine Ausnahme"
+      assert_text "Bei einem Wechsel zur Regelbesteuerung musst du die Voraussetzungen neu prüfen."
       assert_text "Du kannst eine E-Rechnung freiwillig erstellen."
       assert_text "Eine normale PDF- oder Papierrechnung bleibt für dich erlaubt."
       assert_text "Empfangen musst du E-Rechnungen aber können, zum Beispiel per E-Mail."

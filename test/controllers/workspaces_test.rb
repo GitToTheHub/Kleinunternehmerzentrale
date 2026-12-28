@@ -274,9 +274,13 @@ class WorkspacesTest < ActionDispatch::IntegrationTest
     assert_equal({ draft.id.to_s => "invoice-step-dates", second.id.to_s => nil }, JSON.parse(entries.fetch("entwuerfe/bearbeitungsbereiche.json")))
   end
 
-  test "Spendenseite verlinkt GitHub Sponsors" do
+  test "Spendenseite zeigt Privatkonto, PayPal und GitHub Sponsors mit Symbolen" do
     get spenden_url
     assert_response :success
+    assert_select ".donation-methods h3 svg[aria-hidden=true]", count: 3
+    assert_select ".donation-methods p", /Privatkonto bei der Stadtsparkasse Cuxhaven/
+    assert_select ".donation-address", "DE80 2415 0001 0025 3347 31"
+    assert_select ".donation-address", "manuelbeck87@outlook.de"
     assert_select "a[href='https://github.com/sponsors/GitToTheHub']"
   end
 end

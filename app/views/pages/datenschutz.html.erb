@@ -21,7 +21,7 @@
       E-Mail-Adresse) sowie die Rechnungspositionen ein. Diese Daten werden auf dem Server gespeichert,
       damit du die Rechnung ansehen, ausdrucken und als XRechnung herunterladen kannst und damit deine Angaben
       bei der nächsten Rechnung vorausgefüllt werden. Bereits während der Eingabe wird die angefangene Rechnung
-      automatisch als Entwurf gespeichert. Der Entwurf wird gelöscht, wenn du die Eingabe abbrichst oder die Rechnung erstellst.
+      automatisch als Entwurf gespeichert. Schließt du die Seite, bleibt der Entwurf erhalten. Beim Verwerfen oder Festschreiben entfernen wir seinen Inhalt. Eine technische Kennung verhindert, dass ein alter Tab den Entwurf erneut speichert.
     </p>
     <p>
       Rechtsgrundlage ist die Erfüllung der Nutzung dieser Funktion, die du selbst auslöst (Art. 6 Abs. 1
@@ -42,9 +42,17 @@
     <p>Wenn du die Buchhaltung nutzt, speichern wir die von dir erfassten Einnahmen, Ausgaben, Einlagen,
       Entnahmen, Anlagegüter, Abschreibungen und steuerlichen Ergänzungen mit ihren Datumsangaben,
       Beträgen, Belegnummern und Beschreibungen in deinem Bereich. Damit kannst du die Angaben verwalten
-      und Jahresübersichten sowie Datenexporte erstellen. Die Daten unterliegen derselben Speicherung
+      und Jahresübersichten sowie Datenexporte erstellen. Im Buchungsverlauf bleiben auch nach dem Löschen einzelner Buchungen Zeitpunkt, Buchungsart, Buchungsnummer, Zahlungsdatum, Beträge und Namen geänderter Felder bis zur Löschung deines Bereichs erhalten. Die Daten unterliegen derselben Speicherung
       und Löschung wie deine Rechnungsdaten. Rechtsgrundlage ist die von dir angeforderte Nutzung
       dieser Funktion (Art. 6 Abs. 1 Buchst. b DSGVO).</p>
+  </section>
+
+  <section aria-labelledby="importe">
+    <h2 id="importe">Übernahme bisheriger Buchhaltung</h2>
+    <p>Wenn du eine CSV-Datei oder eine sevdesk-EÜR hochlädst, liest der Server die Datei für die Vorschau.
+      Bei Bestätigung speichern wir die ermittelten Werte und Angaben zur Übernahme in deinem Bereich.
+      Die hochgeladene Datei wird nicht als Beleg archiviert. Für die Verarbeitung und Löschung gelten
+      dieselben Angaben wie für die Buchhaltung.</p>
   </section>
 
   <section aria-labelledby="e-rechnungsviewer">
@@ -76,16 +84,22 @@
     <h2 id="speicherdauer">Gast-Bereich, Konto und Löschung</h2>
     <p>
       Du kannst die Rechnungsfunktion ohne Konto nutzen. Deine Eingaben werden dann in einem eigenen Bereich
-      gespeichert, den nur dein Browser wiederfindet. Wenn du 3 Monate lang inaktiv bist, löschen wir diesen Bereich
+      auf unserem Server gespeichert. Nur dein Browser hat über ein Cookie Zugriff. Wenn du 3 Monate lang inaktiv bist, löschen wir diesen Bereich
       mit allen Rechnungen, Kunden- und Buchhaltungsdaten automatisch.
     </p>
     <p>
       Wenn du ein Konto anlegst, speichern wir zusätzlich deine E-Mail-Adresse und dein Passwort (als sicheren Hash).
-      Dein Bereich bleibt dann bestehen, bis du ihn löschst. Du kannst jederzeit alle deine Daten löschen
+      Nach Bestätigung deiner E-Mail bleibt dein Bereich bestehen, bis du ihn löschst. Du kannst jederzeit alle deine Daten löschen
       (Schaltfläche „Alle meine Daten löschen“ unten in deiner Rechnungsübersicht).
     </p>
     <p>
-      Deine E-Mail-Adresse nutzen wir nur, um sie zu bestätigen und dir auf Wunsch einen Link zum Zurücksetzen deines Passworts zu schicken.
+      Zur Absicherung deines Zugangs speichern wir pro Anmeldung den Browsernamen, Anmeldezeit, letzte Aktivität, Ablaufzeit und einen
+      Prüfwert für die Anmeldung. Eine Anmeldung läuft nach 30 Tagen ab. Beim Abmelden löschen wir die Anmeldung,
+      abgelaufene Einträge entfernen wir täglich. Unter „Angemeldete Geräte“ kannst du die anderen Anmeldungen beenden.
+      Das Gast-Cookie gilt bis zu einem Jahr. Die Löschung nach drei Monaten Inaktivität gilt unabhängig davon.
+    </p>
+    <p>
+      Deine E-Mail-Adresse nutzen wir zur Anmeldung, um sie zu bestätigen und dir auf Wunsch einen Link zum Zurücksetzen deines Passworts zu schicken.
       Bestätigst du sie nicht, löschen wir den Bereich wie bei einem Gast nach 3 Monaten ohne Aktivität.
       Für den Versand über den Mail-Server der Hetzner Online GmbH (Gunzenhausen, Deutschland) werden deine E-Mail-Adresse und der für die Nachricht erforderliche Inhalt verarbeitet.
     </p>
@@ -102,10 +116,25 @@
     <p>
       Beim Aufruf speichert der Server technisch notwendige Zugriffsdaten (zum Beispiel IP-Adresse, Zeitpunkt,
       aufgerufene Seite). Das ist für Betrieb und Sicherheit nötig (Art. 6 Abs. 1 Buchst. f DSGVO).
+      Um häufige Anfragen zu begrenzen, verwenden wir kurzzeitig Zähler je IP-Adresse, etwa für
+      Anmeldungen, neue Gastbereiche und Importe. Die Zählfenster dauern höchstens zehn Minuten.
       Die Website und die von dir eingegebenen Konto-, Rechnungs- und Kundendaten werden auf einem Cloud-Server der Hetzner Online GmbH,
-      Industriestr. 25, 91710 Gunzenhausen, gehostet. Auch technische Server-Sicherungen werden dort gespeichert.
-      Für den E-Mail-Versand nutzen wir außerdem Hetzners Mail-Server. Mit Hetzner besteht für die genutzten Leistungen
-      ein Vertrag zur Auftragsverarbeitung nach Art. 28 DSGVO.
+      Industriestr. 25, 91710 Gunzenhausen, gehostet.
+    </p>
+    <p>
+      Sicherungen der Hauptdatenbank bleiben auf demselben Server. Wir behalten sieben Tagesstände
+      und zusätzlich die letzte Sicherung vor einer Aktualisierung. Gelöschte Angaben können darin
+      bis zum Austausch der jeweiligen Sicherung enthalten sein.
+    </p>
+  </section>
+
+  <section aria-labelledby="kontakt">
+    <h2 id="kontakt">Kontakt und Fehlermeldungen</h2>
+    <p>
+      Wenn du mir eine E-Mail schickst, verwende ich deine Adresse und den Inhalt zur Bearbeitung deiner Anfrage.
+      Fehlerberichte auf GitHub sind öffentlich. Dort gilt die
+      <a href="https://docs.github.com/de/site-policy/privacy-policies/github-general-privacy-statement" rel="noreferrer">Datenschutzerklärung von GitHub</a>.
+      Bitte verwende nur erfundene Beispiele. Hinweise zu Sicherheitsproblemen gehören ausschließlich in eine E-Mail.
     </p>
   </section>
 
@@ -114,7 +143,13 @@
     <p>
       Auf der Seite „Spenden“ steht ein Link zu GitHub Sponsors (GitHub Inc., USA). Erst wenn du darauf klickst,
       werden Daten an GitHub übertragen. Bis dahin lädt die Website nichts von GitHub nach.
-      Für Spenden gilt die Datenschutzerklärung von GitHub.
+      Für die Abwicklung über GitHub gilt die Datenschutzerklärung von GitHub.
+    </p>
+    <p>
+      Du kannst auch direkt überweisen oder PayPal nutzen. Die App zeigt dazu die Zahlungsdaten an.
+      Sie stellt beim Seitenaufruf keine Verbindung zu PayPal oder einer Bank her.
+      Bei einer Zahlung erhält der Empfänger je nach Zahlungsweg unter anderem Name, Betrag,
+      Zahlungsdatum, Verwendungszweck und Konto- oder Kontaktdaten zur Zuordnung der Zahlung.
     </p>
   </section>
 
@@ -122,7 +157,7 @@
     <h2 id="rechte">Deine Rechte</h2>
     <p>
       Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung,
-      Datenübertragbarkeit und Widerspruch (Art. 15 bis 21 DSGVO). Alle deine Daten kannst du jederzeit selbst als ZIP-Datei herunterladen und in der App löschen. Du kannst dich außerdem bei einer
+      Datenübertragbarkeit und Widerspruch (Art. 15 bis 21 DSGVO). Deine Geschäftsdaten und aktiven Anmeldungen kannst du als ZIP-Datei herunterladen. Deinen Bereich kannst du in der App löschen. Du kannst dich außerdem bei einer
       Datenschutz-Aufsichtsbehörde beschweren. Wende dich für deine Anliegen an die oben genannte Adresse.
     </p>
   </section>

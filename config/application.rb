@@ -9,6 +9,7 @@ Bundler.require(*Rails.groups)
 module Kleinunternehmerzentrale
   class Application < Rails::Application
     # Initialize configuration defaults for originally generated Rails version.
+    config.x.release = ENV.fetch("APP_VERSION", "Entwicklung").first(12)
     config.load_defaults 8.1
 
     # Please, add to the `ignore` list any other `lib` subdirectories that do

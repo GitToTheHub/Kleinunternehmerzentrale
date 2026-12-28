@@ -1,8 +1,8 @@
 # Prüft den Umsatz gegen die Grenzen der Kleinunternehmerregelung (§ 19 UStG):
 # höchstens 25.000 € im Vorjahr und höchstens 100.000 € im laufenden Jahr.
 class RevenueLimits
-  PREVIOUS_YEAR_LIMIT = 25_000
-  CURRENT_YEAR_LIMIT = 100_000
+  PREVIOUS_YEAR_LIMIT = Steuerwerte::KLEINUNTERNEHMER_VORJAHRESGRENZE
+  CURRENT_YEAR_LIMIT = Steuerwerte::KLEINUNTERNEHMER_LAUFENDE_GRENZE
   NOTICE_FROM = 20_000
   Notice = Data.define(:level, :title, :text)
 
@@ -26,17 +26,17 @@ class RevenueLimits
     previous = revenue(@today.year - 1)
 
     if current > CURRENT_YEAR_LIMIT
-      Notice.new(:alert, "Du hast die Grenze von 100.000 € überschritten",
-        "Ab dem Umsatz, der die 100.000 € übersteigt, musst du Umsatzsteuer ausweisen. Sprich bitte zeitnah mit dem Finanzamt oder einer Steuerberatung. Dort kannst du auch einfach nachfragen, wie es jetzt weitergeht.")
+      Notice.new(:alert, "Rechnungssumme über 100.000 €",
+        "Prüfe umgehend, ob und mit welchem Umsatz die Kleinunternehmerregelung für dich endet. Kläre vor der nächsten Rechnung, wie du die betreffenden Umsätze behandeln musst.")
     elsif previous > PREVIOUS_YEAR_LIMIT
-      Notice.new(:alert, "Dein Umsatz im letzten Jahr lag über 25.000 €",
-        "Deshalb gilt die Kleinunternehmerregelung in diesem Jahr nicht mehr. Wähle bei neuen Rechnungen „Regelbesteuerung“ und frage das Finanzamt, was du jetzt tun musst.")
+      Notice.new(:alert, "Rechnungssumme im Vorjahr über 25.000 €",
+        "Prüfe vor der nächsten Rechnung deinen maßgeblichen Gesamtumsatz im Vorjahr. Lag er über 25.000 €, kannst du die Kleinunternehmerregelung in diesem Jahr nicht anwenden.")
     elsif current > PREVIOUS_YEAR_LIMIT
-      Notice.new(:warning, "Du bist in diesem Jahr über 25.000 € Umsatz",
-        "Das ist kein Problem: Bis 100.000 € bleibst du in diesem Jahr Kleinunternehmer. Aber im nächsten Jahr gilt die Regelung nicht mehr. Plane das schon jetzt ein.")
+      Notice.new(:warning, "Rechnungssumme über 25.000 €",
+        "Im Gründungsjahr gilt bereits die Grenze von 25.000 €. Prüfe deinen Gesamtumsatz für dieses Jahr und die Voraussetzungen für das nächste Jahr.")
     elsif current >= NOTICE_FROM
-      Notice.new(:info, "Du näherst dich der Grenze von 25.000 €",
-        "Dieses Jahr hast du etwa #{format_euro(current)} Umsatz. Bleibt dein Umsatz im ganzen Jahr unter 25.000 €, kannst du Kleinunternehmer bleiben. Mehr kommt später, du musst jetzt nichts tun.")
+      Notice.new(:info, "Umsatzgrenze von 25.000 € im Blick behalten",
+        "Die erfassten Rechnungen ergeben dieses Jahr rund #{format_euro(current)}. Prüfe deinen Gesamtumsatz, besonders wenn du gerade gegründet hast.")
     end
   end
 

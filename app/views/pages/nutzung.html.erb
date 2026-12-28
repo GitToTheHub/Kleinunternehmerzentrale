@@ -1,0 +1,20 @@
+<% content_for :title, "Hinweise zur Nutzung" %>
+<main>
+  <h1>Hinweise zur Nutzung</h1>
+  <p>Die Kleinunternehmerzentrale ist kostenlos. Freiwillige <%= link_to "Spenden", spenden_path %> helfen beim Betrieb. Alle Funktionen stehen unabhängig von einer Spende zur Verfügung.</p>
+  <section>
+    <h2>Was du selbst prüfst</h2>
+    <p>Die App hilft dir beim Schreiben von Rechnungen, beim Erfassen von Zahlungen und bei der Vorbereitung deiner EÜR. Sie kann Fehler enthalten. Prüfe vor dem Versand oder der Übertragung die Angaben, Beträge und das Steuerjahr. Die App übermittelt keine Steuererklärung und ersetzt keine individuelle Beratung.</p>
+    <p>Du kannst den Ablauf im <%= link_to "Beispielbetrieb", beispielbetrieb_path %> mit erfundenen Daten kennenlernen.</p>
+  </section>
+  <section>
+    <h2>Dein Zugang und deine Unterlagen</h2>
+    <p>Gib nur Daten ein, die du dafür verwenden darfst. Halte dein Passwort und Anmeldelinks geheim. Melde dich auf gemeinsam genutzten Geräten ab. Als Gast verlierst du den Zugang, wenn du das Cookie löschst.</p>
+    <p>Bewahre Rechnungen im versendeten Format und die zugehörigen Belege selbst auf. Lade regelmäßig den ZIP-Export in der <%= link_to "Rechnungsübersicht", invoices_path %> herunter. Die App bietet kein Belegarchiv. Bei einem Serververlust können auch die Sicherungen verloren gehen.</p>
+    <p>In der <%= link_to "Datenschutzerklärung", datenschutz_path %> erfährst du, welche Daten verarbeitet werden und wann sie gelöscht werden.</p>
+  </section>
+  <section>
+    <h2>Wenn etwas schiefgeht</h2>
+    <p>Prüfe nach einer Fehlermeldung, ob der Vorgang bereits gespeichert wurde. Beschreibe das Problem im <%= link_to "Kontaktbereich", kontakt_path %> anhand erfundener Beispiele. Melde Sicherheitsprobleme ausschließlich per E-Mail.</p>
+  </section>
+</main>

@@ -1,0 +1,30 @@
+<% content_for :title, "Beispielbetrieb ausprobieren" %>
+<main>
+  <h1>Beispielbetrieb ausprobieren</h1>
+  <p>In diesem fiktiven IT-Betrieb siehst du, wie sich Zahlungen auf die EÜR 2026 auswirken.
+    Hier wird nichts in deiner Buchhaltung gespeichert.</p>
+  <section>
+    <h2>Rechnungen im Beispielbetrieb</h2>
+    <p>Das Musterbüro hat 900,00 € für eine Webseite bezahlt. Die zweite Rechnung über 300,00 € für IT-Support beim Beispielatelier ist <%= @received ? "ebenfalls bezahlt" : "noch offen" %>.</p>
+    <%= link_to button_label(@received ? "Zahlung im Beispiel zurücknehmen" : "Zahlung von 300,00 € simulieren", icon: :refresh), beispielbetrieb_path(bezahlt: @received ? nil : "1", anchor: "ergebnis"), class: "button button--primary" %>
+  </section>
+  <section>
+    <h2>Ausgaben im Beispielbetrieb</h2>
+    <p>Für Hosting wurden 60,00 € bezahlt. Von der Telefonrechnung über 50,00 € entfallen 60 % auf den Betrieb.
+      Damit gehen <%= euro(@phone.deductible_amount) %> Telefonkosten in die Rechnung ein.</p>
+    <details><summary>Was ist mit dem Laptop?</summary>
+      <p>Der Betrieb nutzt auch einen Laptop. Im Beispiel ist er bereits vollständig abgeschrieben.
+        Für ihn fällt 2026 kein weiterer Kostenabzug an. Im Anlageverzeichnis kannst du solche Anschaffungen nachverfolgen.</p>
+    </details>
+  </section>
+  <section id="ergebnis" class="bookkeeping-overview">
+    <h2>Vereinfachte EÜR 2026</h2>
+    <dl class="bookkeeping-totals">
+      <div><dt>Einnahmen</dt><dd><%= euro(@income) %></dd></div>
+      <div><dt>Ausgaben</dt><dd><%= euro(@expenses) %></dd></div>
+      <div><dt>Gewinn</dt><dd><%= euro(@income - @expenses) %></dd></div>
+    </dl>
+    <p><%= @received ? "Beide Zahlungen sind eingegangen. Der Gewinn steigt um 300,00 €." : "Die offene Rechnung zählt hier erst, wenn die Zahlung eingeht." %></p>
+    <%= link_to "Zurück zur Startseite", root_path %>
+  </section>
+</main>
