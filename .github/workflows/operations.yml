@@ -1,0 +1,34 @@
+name: Betriebsprüfung
+on:
+  schedule:
+    - cron: '25 4 * * *'
+    - cron: '25 0,8,12,16,20 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  operations:
+    if: github.ref == 'refs/heads/main' && vars.DEPLOYMENT_ENABLED == 'true' && (github.event_name == 'workflow_dispatch' || vars.OPERATIONS_ENABLED == 'true')
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 20
+    env:
+      DEPLOY_SERVER_IP: ${{ vars.DEPLOY_SERVER_IP }}
+      DEPLOY_SSH_USER: ${{ vars.DEPLOY_SSH_USER }}
+      DEPLOY_SSH_PRIVATE_KEY: ${{ secrets.DEPLOY_SSH_PRIVATE_KEY }}
+      DEPLOY_SSH_KNOWN_HOSTS: ${{ secrets.DEPLOY_SSH_KNOWN_HOSTS }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Öffentliche Erreichbarkeit
+        if: always() && !cancelled()
+        run: curl --fail --silent --show-error --max-time 15 --retry 2 https://kleinunternehmerzentrale.de/up -o /dev/null
+      - name: Speicherplatz, lokale Sicherung, Worker und Mailaufträge
+        if: always() && !cancelled()
+        run: script/operations/remote monitor
+      - name: Tagesstand auf dem Server wiederherstellen und Wachstum prüfen
+        if: always() && !cancelled() && (github.event_name == 'workflow_dispatch' || github.event.schedule == '25 4 * * *')
+        run: script/operations/remote check-daily

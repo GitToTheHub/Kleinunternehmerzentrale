@@ -22,7 +22,7 @@
 
 ## Technik und Architektur
 - Rails 8.1 (oder neuer), Ruby gemäß `.tool-versions` (oder neuer), SQLite, ERB, Propshaft, Hotwire/Turbo und Stimulus über Importmap. Kein zusätzlicher Frontend-Build ist erforderlich.
-- Veröffentlichung: Kamal auf `kleinunternehmerzentrale.de`; Pushes auf `main` deployen nach bestandener CI einschließlich Produktionsimage-Startprüfung. Nur eingecheckten Code bauen, Secrets aus der Umgebung und Daten im persistenten Storage-Volume halten. Einrichtung und Betrieb: `docs/deployment.md`.
+- Aktuell nur lokaler Betrieb. Kamal-Deployment nach erfolgreicher CI und Betriebsprüfungen setzen die Repository-Variable `DEPLOYMENT_ENABLED=true` voraus. Nur eingecheckten Code bauen, Secrets aus der Umgebung und Daten im persistenten Storage-Volume halten. Einrichtung und Betrieb: `docs/deployment.md`.
 - Ruby-Stil: `rubocop-rails-omakase` gemäß `.rubocop.yml`. Bestehende Rails-Konventionen und fachliche Services weiterverwenden.
 - Versionspflege: wöchentliche stabile Ruby-/Rails-/Gem-Patch- und Minor-Updates nach vollständiger CI; Hauptversionssprünge manuell prüfen. Ruby zentral in `.tool-versions`, Docker und Lockfile synchron halten. Ablauf: `docs/automatic-updates.md`.
 - Modelle enthalten Validierungen und Datensatzregeln; fachliche Berechnungen liegen insbesondere in `app/services`. JavaScript steuert Interaktion, serverseitige Validierung bleibt maßgeblich.
@@ -30,7 +30,7 @@
 - Geld serverseitig als Dezimalwerte berechnen, bestehendes `EuroAmounts` verwenden. Geldfelder in der Oberfläche deutsch mit zwei Nachkommastellen darstellen, z. B. `100,00`; gemeinsame JS-Preisparser nutzen. Ungültige Eingaben nicht still abschneiden oder als null interpretieren.
 
 ## Datenbank und Bestandsdaten
-- Die Anwendung befindet sich noch in der Entwicklung und ist nicht öffentlich verfügbar.
+- Direkter öffentlicher Start ohne geschlossene Testphase vorgesehen. Fehlermeldungen über /kontakt per E-Mail oder GitHub mit fiktiven Daten. Betrieb und ausschließlich serverlokale Sicherungen siehe `docs/betrieb.md`.
 - Aktuell existiert nur ein persönlicher Nutzeraccount mit echten Buchhaltungsdaten.
 - Bestehende Rechnungs-, Buchhaltungs- und Nutzerdaten müssen bei Änderungen erhalten bleiben. Keine unbeauftragten Änderungen oder Löschungen dieser Daten.
 - `BookingEvent` dokumentiert Einzelbuchungen ab Einführung ohne Freitexte und fließt nicht in Berechnungen ein. Neue gespeicherte Informationen müssen beim persönlichen Datenexport und bei der vollständigen Workspace-Löschung berücksichtigt werden.

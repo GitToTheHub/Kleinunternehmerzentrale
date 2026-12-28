@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+set -euo pipefail
+umask 077
+STORAGE_DIR=$(mktemp -d)
+export STORAGE_DIR
+trap 'rm -rf -- "$STORAGE_DIR"' EXIT
+sqlite3 "$STORAGE_DIR/production.sqlite3" 'CREATE TABLE invoices(id INTEGER); CREATE TABLE workspaces(id INTEGER); INSERT INTO invoices VALUES(77);'
+snapshot="$STORAGE_DIR/pre-deploy.sqlite3"
+script/operations/production backup > "$STORAGE_DIR/output"
+test ! -s "$STORAGE_DIR/output"
+script/operations/restore-check "$snapshot"
+[[ $(sqlite3 -readonly "$snapshot" 'SELECT id FROM invoices') == 77 ]]
+mkdir "$STORAGE_DIR/backups"
+cp "$snapshot" "$STORAGE_DIR/backups/production-20261217.sqlite3"
+script/operations/production check-daily > "$STORAGE_DIR/output"
+test ! -s "$STORAGE_DIR/output"
+echo "defekt" > "$STORAGE_DIR/backups/production-20261218.sqlite3"
+if script/operations/production check-daily 2>/dev/null; then exit 1; fi
+cp "$snapshot" "$STORAGE_DIR/backups/production-20261218.sqlite3"
+script/operations/production check-daily
+queue="$STORAGE_DIR/production_queue.sqlite3"
+sqlite3 "$queue" "CREATE TABLE solid_queue_failed_executions(id INTEGER);
+CREATE TABLE solid_queue_jobs(class_name TEXT, scheduled_at TEXT, created_at TEXT, finished_at TEXT);
+CREATE TABLE solid_queue_processes(kind TEXT, last_heartbeat_at TEXT);
+INSERT INTO solid_queue_processes VALUES('Worker',datetime('now'));"
+script/operations/production monitor
+sqlite3 "$queue" "INSERT INTO solid_queue_jobs VALUES('ActionMailer::MailDeliveryJob',NULL,datetime('now','-2 hours'),NULL)"
+if script/operations/production monitor 2>/dev/null; then exit 1; fi
+sqlite3 "$STORAGE_DIR/production.sqlite3" 'DROP TABLE invoices'
+if script/operations/production backup > "$STORAGE_DIR/output" 2>/dev/null; then exit 1; fi
+test ! -s "$STORAGE_DIR/output"
+[[ $(sqlite3 -readonly "$snapshot" 'SELECT id FROM invoices') == 77 ]]
+echo "Sicherung, Wiederherstellung und Betriebsprüfung erfolgreich"

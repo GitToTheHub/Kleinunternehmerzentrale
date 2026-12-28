@@ -37,3 +37,6 @@
 
 # macOS
 .DS_Store
+
+/.backup-keys/
+/production.sqlite3.age

@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+# Auf dem Docker-Host ausführen. Sicherungen bleiben im Storage-Volume.
+set -euo pipefail
+umask 077
+if [[ "${1:-}" == first-setup ]]; then
+  command -v sqlite3 >/dev/null
+  if command -v docker >/dev/null; then
+    volumes=$(docker volume ls --format '{{.Name}}')
+    if grep -Fxq kleinunternehmerzentrale_storage <<< "$volumes"; then
+      echo "Storage existiert bereits. Erstinstallation abgebrochen, Datenbestand prüfen." >&2
+      exit 1
+    fi
+  fi
+  exit 0
+fi
+storage=${STORAGE_DIR:-$(docker volume inspect --format '{{.Mountpoint}}' kleinunternehmerzentrale_storage)}
+database="$storage/production.sqlite3"
+[[ -s "$database" ]] || { echo "Hauptdatenbank fehlt" >&2; exit 1; }
+
+verify_copy() {
+  test -s "$1"
+  sqlite3 -readonly "$1" '.backup restored.sqlite3'
+  [[ $(sqlite3 -readonly restored.sqlite3 'PRAGMA integrity_check') == ok ]]
+  local violations
+  violations=$(sqlite3 -readonly restored.sqlite3 "PRAGMA foreign_key_check")
+  test -z "$violations"
+  sqlite3 -readonly restored.sqlite3 'SELECT id FROM workspaces LIMIT 1; SELECT id FROM invoices LIMIT 1;' >/dev/null
+}
+
+check_daily() {
+  local daily latest count size previous
+  shopt -s nullglob
+  daily=("$storage"/backups/production-[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9].sqlite3)
+  count=${#daily[@]}
+  (( count > 0 )) || { echo "Tagesstand fehlt" >&2; exit 1; }
+  latest=${daily[count-1]}
+  temporary=$(mktemp -d "$storage/.restore.XXXXXXXX")
+  trap 'rm -rf -- "$temporary"' EXIT
+  cd "$temporary"
+  verify_copy "$latest"
+  if (( count > 1 )); then
+    size=$(wc -c < "$latest")
+    previous=$(wc -c < "${daily[count-2]}")
+    if (( size - previous > 104857600 && size > previous * 3 / 2 )); then
+      echo "Ungewöhnliches Wachstum der Hauptdatenbank. Tagesstände prüfen." >&2
+      exit 1
+    fi
+  fi
+}
+
+snapshot() {
+  temporary=$(mktemp -d "$storage/.pre-deploy.XXXXXXXX")
+  trap 'rm -rf -- "$temporary"' EXIT
+  cd "$temporary"
+  sqlite3 -readonly -cmd '.timeout 15000' "$database" '.backup snapshot.sqlite3'
+  test -s snapshot.sqlite3
+  verify_copy snapshot.sqlite3
+  chmod 600 snapshot.sqlite3
+  mv -f snapshot.sqlite3 "$storage/pre-deploy.sqlite3"
+}
+
+monitor() {
+  local queue="$storage/production_queue.sqlite3" available
+  available=$(df -Pk "$storage" | awk 'END { print $4 }')
+  (( available > 1048576 )) || { echo "Weniger als 1 GiB frei" >&2; exit 1; }
+  [[ -s "$queue" ]] || { echo "Jobdatenbank fehlt" >&2; exit 1; }
+  local errors workers overdue
+  errors=$(sqlite3 -readonly "$queue" 'SELECT count(*) FROM solid_queue_failed_executions')
+  workers=$(sqlite3 -readonly "$queue" "SELECT count(*) FROM solid_queue_processes WHERE kind='Worker' AND last_heartbeat_at > datetime('now','-5 minutes')")
+  overdue=$(sqlite3 -readonly "$queue" "SELECT count(*) FROM solid_queue_jobs WHERE finished_at IS NULL AND class_name='ActionMailer::MailDeliveryJob' AND coalesce(scheduled_at, created_at) < datetime('now','-30 minutes')")
+  (( workers > 0 )) || { echo "Kein aktiver Worker" >&2; exit 1; }
+  (( overdue == 0 )) || { echo "E-Mail-Aufträge warten zu lange" >&2; exit 1; }
+  (( errors == 0 )) || { echo "Fehlgeschlagene Hintergrundaufträge prüfen" >&2; exit 1; }
+  find "$storage/backups" -name 'production-????????.sqlite3' -size +0c -mmin -1800 -print -quit | grep -q . || { echo "Aktuelle lokale Sicherung fehlt" >&2; exit 1; }
+}
+
+case "${1:-}" in
+  backup) snapshot ;;
+  check-daily) check_daily ;;
+  monitor) monitor ;;
+  *) exit 2 ;;
+esac

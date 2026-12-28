@@ -13,6 +13,7 @@ trap cleanup EXIT
 docker build --tag "$image" .
 docker run --rm --entrypoint /bin/sh "$image" -c '
   test ! -e config/master.key &&
+  test ! -d .backup-keys &&
   test ! -d .kamal &&
   test ! -d test &&
   test -z "$(find storage -type f ! -name .keep -print -quit)"
@@ -28,6 +29,18 @@ port=$(docker port "$container" 80/tcp | awk -F: '{print $NF}')
 for attempt in $(seq 1 60); do
   if curl --fail --silent --connect-timeout 2 --max-time 5 "http://127.0.0.1:$port/up"; then
     curl --fail --silent --connect-timeout 2 --max-time 10 --header 'Host: kleinunternehmerzentrale.de' "http://127.0.0.1:$port/" > /dev/null
+    # Nur die Nachrichten erzeugen. Der Test versendet keine E-Mail.
+    docker exec "$container" bin/rails runner '
+      account = Workspace.create!(email: "test@example.invalid", password: SecureRandom.hex)
+      [ ConfirmationMailer.confirm(account), PasswordMailer.reset(account) ].each do |delivery|
+        message = delivery.message
+        raise "Falscher Empfänger" unless message.to == [ account.email ]
+        raise "HTTPS-Link fehlt" unless message.text_part.decoded.include?("https://kleinunternehmerzentrale.de/")
+      end
+      BackupDatabaseJob.perform_now
+      raise "Tagesstand fehlt" unless Rails.root.glob("storage/backups/production-*.sqlite3").one?
+      puts "Mailvorlagen und Tagesstand geprüft."
+    '
     exit 0
   fi
   sleep 2

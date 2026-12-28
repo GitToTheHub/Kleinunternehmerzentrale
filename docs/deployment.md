@@ -1,11 +1,18 @@
 # Veröffentlichung und Betrieb
 
-Ziel ist `https://kleinunternehmerzentrale.de` auf einem einzelnen Linux-Server
+Die Anwendung läuft aktuell nur lokal. Die bisherige Domain wurde aufgegeben.
+Vor einer Veröffentlichung alle alten Domainangaben in der Konfiguration und den
+Workflows ersetzen und die Serverzugänge prüfen. Ohne die Repository-Variable
+`DEPLOYMENT_ENABLED=true` überspringt die CI auch die manuelle Erstinstallation.
+
+Die folgende Anleitung beschreibt den bisherigen Betrieb auf einem einzelnen Linux-Server
 mit amd64-Prozessor. Kamal betreibt den Rails-Container und den HTTPS-Proxy.
 SQLite-Datenbanken und Dateien liegen dauerhaft im Docker-Volume
 `kleinunternehmerzentrale_storage`; neue Images ersetzen dieses Volume nicht.
 
 ## Einmalige Einrichtung
+
+Vor dem ersten Deployment die [Betriebsvoraussetzungen](betrieb.md) prüfen.
 
 1. Server-IP und SSH-Benutzer festlegen. Der Benutzer benötigt Docker-Zugriff;
    bei einer frischen Installation benötigt Kamal außerdem Rechte zum Einrichten
@@ -37,8 +44,9 @@ SSH-Verbindung prüfen. `ssh-keyscan` allein bestätigt nicht die Identität des
 Der Workflow überprüft die Identität strikt, statt unbekannte Schlüssel zu akzeptieren.
 Bei Übernahme der lokalen Daten den bisherigen Rails-Schlüssel weiterverwenden.
 
-4. Änderungen auf `main` pushen. Beim ersten Push auf einen noch nicht eingerichteten
-   Server kann der abschließende Deploy-Schritt scheitern; die Prüfungen laufen trotzdem.
+4. Änderungen auf `main` pushen und die CI abwarten. Erst danach unter
+   **Settings → Secrets and variables → Actions → Variables** die
+   Repository-Variable `DEPLOYMENT_ENABLED` auf `true` setzen.
    Danach unter **Actions → CI → Run workflow** auf `main` die Option
    **Erstinstallation mit Kamal setup durchführen** aktivieren. Dadurch laufen zuerst
    alle Prüfungen und anschließend `bin/kamal setup`.
@@ -49,7 +57,7 @@ Bei Übernahme der lokalen Daten den bisherigen Rails-Schlüssel weiterverwenden
 
 Ein Push auf `main` startet Rails-, JavaScript- und Systemtests, Stil- und
 Sicherheitsprüfungen sowie den Bau und Start des Produktionsimages mit einer leeren
-Testdatenbank. Nur wenn sämtliche Jobs erfolgreich sind, startet `bin/kamal deploy`.
+Testdatenbank. Bei aktiviertem Deployment und erfolgreicher CI startet `bin/kamal deploy`.
 Pull Requests deployen nicht. Gleichzeitige Läufe desselben Branches werden
 serialisiert; ein laufendes Deployment wird nicht durch einen neuen Push abgebrochen.
 
@@ -67,7 +75,7 @@ Tests automatisch veröffentlicht. Umfang, Testlauf und Abschaltung:
 [Automatische Updates](automatic-updates.md).
 
 `bin/ci` enthält die Anwendungsprüfungen und den Produktionsimage-Check.
-Chrome, Node, Ruby und ein laufender Docker-Dienst sind dafür erforderlich.
+Chrome, Node, Ruby, Java 17+, unzip, SQLite CLI und ein laufender Docker-Dienst sind dafür erforderlich.
 Den Produktionscheck separat starten:
 
 ```sh
@@ -90,9 +98,16 @@ während die App angehalten ist. Vor Überschreiben einer vorhandenen Serverdate
 diese separat sichern. Queue-, Cache- und Cable-Datenbanken bleiben serverseitig.
 
 Der tägliche Job sichert die Hauptdatenbank um 03:00 Uhr nach `storage/backups`
-und hält sieben Tagesstände vor. Diese Kopien liegen auf demselben Server.
-Zusätzlich externe bzw. Hoster-Sicherungen einrichten und eine Wiederherstellung
-testen. Vor Datenmigrationen eine aktuelle Sicherung erstellen.
+und hält sieben Tagesstände vor. `BackupDatabaseJob` erstellt mit `VACUUM INTO`
+eine temporäre Kopie im Sicherungsverzeichnis und öffnet sie schreibgeschützt
+für `PRAGMA quick_check`. Erst nach erfolgreicher Prüfung ersetzt die Kopie
+den Tagesstand. Danach werden ältere Dateien im Format
+`production-JJJJMMTT.sqlite3` aussortiert. Die Prüfung kontrolliert die
+SQLite-Struktur. Diese Kopien liegen auf demselben Server.
+Vor jedem regulären Deployment wird zusätzlich die geprüfte Kopie
+`storage/pre-deploy.sqlite3` auf dem Server ersetzt. Die Sicherungen bleiben
+ausschließlich im Storage-Volume. Zur Wiederherstellung siehe
+[Betriebsanleitung](betrieb.md). Vor Datenmigrationen eine aktuelle Sicherung erstellen.
 
 Für Administration lokal dieselben Umgebungsvariablen wie im Workflow setzen;
 zusätzlich `DEPLOY_SSH_KEY_PATH` auf den lokalen privaten Schlüssel zeigen lassen.
@@ -106,4 +121,4 @@ zurück; deshalb Schemaänderungen und Sicherungen gemeinsam planen.
 Der technische Rollout ersetzt die Prüfung der Betreiberangaben, des tatsächlichen
 Hosting-/Mailvertrags und der Datenschutzerklärung nicht. Diese Angaben müssen zum
 gewählten Betrieb passen. Auch E-Mail-Zustellung (SPF/DKIM/DMARC beim Mailanbieter),
-externe Sicherungen und der Zugang zum Server müssen eingerichtet sein.
+lokale Sicherungen und der Zugang zum Server müssen eingerichtet sein.

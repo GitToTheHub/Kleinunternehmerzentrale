@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Ausführung im GitHub-Runner. Nur den Status des Serverbefehls auswerten.
+set -euo pipefail
+umask 077
+: "${DEPLOY_SERVER_IP:?}" "${DEPLOY_SSH_PRIVATE_KEY:?}" "${DEPLOY_SSH_KNOWN_HOSTS:?}"
+temporary=$(mktemp -d)
+trap 'rm -rf -- "$temporary"' EXIT
+printf '%s\n' "$DEPLOY_SSH_PRIVATE_KEY" > "$temporary/key"
+printf '%s\n' "$DEPLOY_SSH_KNOWN_HOSTS" > "$temporary/hosts"
+case "${1:-}" in
+  monitor|first-setup|backup|check-daily) ;;
+  *) exit 2 ;;
+esac
+ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes -o ConnectTimeout=15 \
+  -o UserKnownHostsFile="$temporary/hosts" -i "$temporary/key" \
+  "${DEPLOY_SSH_USER:-root}@$DEPLOY_SERVER_IP" "bash -s -- $1" < script/operations/production > /dev/null

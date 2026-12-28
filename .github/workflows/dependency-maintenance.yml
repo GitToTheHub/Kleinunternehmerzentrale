@@ -53,7 +53,7 @@ jobs:
         run: ruby script/maintenance/dependencies report
       - name: Systembibliotheken installieren
         if: steps.verify.outputs.changed == 'true'
-        run: sudo apt-get update && sudo apt-get install --no-install-recommends -y libvips poppler-utils
+        run: sudo apt-get update && sudo apt-get install --no-install-recommends -y libvips poppler-utils sqlite3
       - uses: actions/setup-node@v7
         if: steps.verify.outputs.changed == 'true'
         with:
@@ -72,7 +72,7 @@ jobs:
           git push origin HEAD:main
       # GITHUB_TOKEN-Pushes lösen keine Push-Workflows aus. Auch bei einem zuvor
       # unterbrochenen Dispatch lässt sich so die CI für main erneut starten.
-      - name: CI und anschließendes Deployment für main ausdrücklich starten
+      - name: CI für main starten
         if: env.APPLY_UPDATES == 'true'
         env:
           REPOSITORY: ${{ github.repository }}
@@ -81,7 +81,7 @@ jobs:
         if: always()
         run: |
           if [ "$APPLY_UPDATES" = true ]; then
-            echo 'Veröffentlichungslauf: Nach erfolgreichen Prüfungen wird die separate CI für main gestartet. Dort ist das Deployment-Ergebnis zu prüfen.' >> "$GITHUB_STEP_SUMMARY"
+            echo 'Veröffentlichungslauf: Nach erfolgreichen Prüfungen wird die separate CI für main gestartet. Das Deployment setzt die Repository-Variable DEPLOYMENT_ENABLED=true voraus.' >> "$GITHUB_STEP_SUMMARY"
           else
             echo 'Testlauf: Es wurden keine Updates veröffentlicht.' >> "$GITHUB_STEP_SUMMARY"
           fi

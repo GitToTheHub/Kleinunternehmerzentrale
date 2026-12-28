@@ -5,6 +5,28 @@ der Einnahmenüberschussrechnung (EÜR). Ziel ist ein kostenloser, spendenfinanz
 Betrieb ohne Werbung und Tracking. Die Anwendung richtet sich an Kleinunternehmer;
 sie ersetzt keine steuerliche Prüfung des eigenen Geschäftsfalls.
 
+## Öffentlicher Start
+
+Unter `/nutzung` sind Funktionen und Grenzen beschrieben. `/neuigkeiten`
+zeigt die jüngsten Änderungen. Bestehende Konten melden sich nach dem
+Wechsel auf einzelne Geräteanmeldungen einmal neu an. Unter `/session` lassen
+sich andere Geräte abmelden. Gastbereiche bleiben über ihr Cookie erreichbar.
+Vor der Veröffentlichung die [Prüfpunkte zum Datenschutz](docs/datenschutz-betrieb.md)
+mit den Betreiberangaben abgleichen.
+
+Der Beispielbetrieb unter `/beispielbetrieb` arbeitet mit erfundenen Daten.
+Unter `/kontakt` lassen sich Fehler per E-Mail oder öffentlich über GitHub
+melden. Bitte keine persönlichen Daten veröffentlichen. Die App kann Fehler
+enthalten. Rechnungen und Ergebnisse vor der Verwendung kontrollieren.
+
+[Deployment](docs/deployment.md) und [Betrieb](docs/betrieb.md) beschreiben
+Einrichtung, ausschließlich serverlokale Sicherungen, Wiederherstellung und Warnungen.
+`script/operations/check` testet die Sicherung mit Testdaten. `bin/check-xrechnung`
+prüft fünf Muster mit dem [KoSIT-Validator](https://github.com/itplr-kosit/validator-configuration-xrechnung).
+Die Prüfung umfasst keine individuellen Rechnungen. Bei Steuernummer ohne USt-ID
+dient die Steuernummer zusätzlich als Verkäuferkennung. Verlangt der Empfänger
+eine eigene Lieferantennummer, ist das vor dem Versand zu klären.
+
 ## Funktionen
 
 - Filter für Rechnungen und Buchungen, Verlauf für Änderungen an Einzelbuchungen.
@@ -78,9 +100,9 @@ Nur den Produktionscontainer prüfen: `bash bin/check-production-image`.
 
 ## Veröffentlichung
 
-Ziel ist `https://kleinunternehmerzentrale.de` auf einem einzelnen Linux-Server.
-Nach Einrichtung deployt ein Push auf `main` automatisch mit Kamal, sobald alle
-GitHub-Actions-Prüfungen bestanden sind. Pull Requests deployen nicht.
+Die Anwendung läuft aktuell nur lokal. Die CI prüft weiterhin jeden Push auf
+`main`. Erst mit der Repository-Variable `DEPLOYMENT_ENABLED=true` startet
+nach erfolgreichen Prüfungen das Kamal-Deployment. Pull Requests deployen nicht.
 Gebaut wird ausschließlich eingecheckter Code. Daten bleiben im persistenten
 Storage-Volume; Secrets kommen aus der Umgebung.
 

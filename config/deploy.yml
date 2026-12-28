@@ -19,6 +19,7 @@ env:
     - SMTP_USERNAME
     - SMTP_PASSWORD
   clear:
+    APP_VERSION: <%= ENV.fetch("GITHUB_SHA", "Entwicklung").inspect %>
     SOLID_QUEUE_IN_PUMA: true
     APP_DOMAIN: kleinunternehmerzentrale.de
     SMTP_ADDRESS: <%= ENV.fetch("SMTP_ADDRESS", "mail.your-server.de") %>

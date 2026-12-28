@@ -42,9 +42,9 @@ das bestehende Importmap-Audit prüft weiterhin bekannte JavaScript-Sicherheitsl
    Dependabot-Merges mit `GITHUB_TOKEN` lösen von sich aus keine Push-Workflows
    aus. Auch nach einem Lauf ohne neue Versionen wird CI beim Veröffentlichungslauf
    gestartet, damit ein unterbrochener Dispatch erneut angestoßen werden kann.
-6. Die vorhandene CI prüft den dann aktuellen Stand von `main` nochmals und
-   veröffentlicht ihn mit Kamal erst nach sämtlichen erfolgreichen Prüfungen.
-   Das Ergebnis des separaten CI-Laufs ist für das Deployment maßgeblich.
+6. Die separate CI prüft den aktuellen Stand von `main` auch ohne Deployment.
+   Nur mit der Repository-Variable `DEPLOYMENT_ENABLED=true` veröffentlicht
+   sie die Anwendung nach erfolgreichen Prüfungen mit Kamal auf dem Server.
 
 Die Browsertests berücksichtigen eine Inkompatibilität von Capybara 3.40 mit
 Chrome 158: Lehnt Chrome den Storage-Reset mit `origin: "*"` ab, wird der
@@ -64,8 +64,7 @@ automatische Push mit einem Fehler.
 Unter **Actions → Dependency maintenance → Run workflow** auf `main` bleibt
 die Veröffentlichungsoption standardmäßig ausgeschaltet. Dann werden Kandidaten
 nur lokal auf dem Runner geprüft. Zum Veröffentlichen die Option aktivieren.
-Benötigt werden die bereits für CI eingerichteten Deployment-Secrets im
-Environment `production`; der Wartungsjob selbst benötigt diese Secrets nicht.
+Nur das optionale Deployment benötigt die Secrets im Environment `production`.
 Das Workflow-Token benötigt Schreibrechte für Repository-Inhalte, der
 Dependabot-Merge zusätzlich Schreibrechte für Pull Requests.
 

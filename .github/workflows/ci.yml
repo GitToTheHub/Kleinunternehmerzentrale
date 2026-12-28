@@ -104,6 +104,14 @@ jobs:
           PARALLEL_WORKERS: 1
         run: bin/rails db:test:prepare test
 
+      - name: Sicherung mit Testdaten wiederherstellen
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y sqlite3
+          script/operations/check
+      - name: XRechnungen mit KoSIT prüfen
+        run: bin/check-xrechnung
+
       - name: Set up Node
         uses: actions/setup-node@v7
         with:
@@ -128,7 +136,7 @@ jobs:
 
   deploy:
     needs: [scan_ruby, scan_js, lint, test, production_image]
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    if: github.ref == 'refs/heads/main' && vars.DEPLOYMENT_ENABLED == 'true' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     concurrency:
       group: production-deployment
@@ -170,6 +178,12 @@ jobs:
           chmod 600 "$DEPLOY_SSH_KEY_PATH" /home/runner/.ssh/known_hosts
           ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes \
             -i "$DEPLOY_SSH_KEY_PATH" "$DEPLOY_SSH_USER@$DEPLOY_SERVER_IP" true
+      - name: Erstinstallation nur auf einem neuen Server zulassen
+        if: env.FIRST_SETUP == 'true'
+        run: script/operations/remote first-setup
+      - name: Vor dem Deployment auf dem Server sichern
+        if: env.FIRST_SETUP != 'true'
+        run: script/operations/remote backup
       - name: Geprüften Commit veröffentlichen
         run: |
           if [ "$FIRST_SETUP" = true ]; then

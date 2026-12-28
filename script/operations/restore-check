@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Liest nur die angegebene Sicherung und arbeitet außerhalb der Rails-Datenbanken.
+set -euo pipefail
+umask 077
+: "${1:?Pfad zur SQLite-Sicherung fehlt}"
+test -s "$1"
+source_file=$(cd "$(dirname "$1")" && pwd)/$(basename "$1")
+temporary=$(mktemp -d)
+trap 'rm -rf -- "$temporary"' EXIT
+db="$temporary/restored.sqlite3"
+cd "$temporary"
+sqlite3 -readonly "$source_file" '.backup restored.sqlite3'
+test -s "$db"
+[[ $(sqlite3 -readonly "$db" 'PRAGMA integrity_check') == ok ]]
+violations=$(sqlite3 -readonly "$db" 'PRAGMA foreign_key_check')
+test -z "$violations"
+sqlite3 -readonly "$db" 'SELECT id FROM workspaces LIMIT 1; SELECT id FROM invoices LIMIT 1;' >/dev/null
+echo "Wiederherstellung und SQLite-Prüfung erfolgreich."

@@ -56,3 +56,6 @@
 # Ignore Docker-related files
 /.dockerignore
 /Dockerfile*
+
+/.backup-keys/
+/production.sqlite3.age
