@@ -17,11 +17,14 @@ class SiteNavigationTest < ApplicationSystemTestCase
   end
 
   test "Einstieg zeigt Simulation und Kontakt mobil und am Desktop" do
+    reduce_motion
     [ 320, 1400 ].each do |width|
+      page.driver.browser.execute_cdp("Emulation.setTouchEmulationEnabled", enabled: width <= 760)
       viewport(width)
       visit root_path
       assert_no_horizontal_overflow
       click_centered_link "Beispielbetrieb ausprobieren"
+      assert_current_path beispielbetrieb_path
       assert_selector "#ergebnis", text: "810,00"
       assert_no_horizontal_overflow
       click_centered_link "Zahlung von 300,00 € simulieren"
@@ -167,11 +170,12 @@ class SiteNavigationTest < ApplicationSystemTestCase
   def click_centered_link(label)
     link = find_link(label)
     link.execute_script("this.scrollIntoView({block: 'center', behavior: 'instant'})")
+    link.assert_matches_selector("a", obscured: false)
     return link.click if page.evaluate_script("innerWidth > 760")
 
-    x, y = link.evaluate_script("(() => { const r = this.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2] })()")
-    page.driver.browser.execute_cdp("Input.dispatchTouchEvent", type: "touchStart", touchPoints: [ { x: x, y: y } ])
-    page.driver.browser.execute_cdp("Input.dispatchTouchEvent", type: "touchEnd", touchPoints: [])
+    actions = page.driver.browser.action
+    actions.add_pointer_input(:touch, "finger")
+    actions.click(link.native, device: "finger").perform
   end
 
   def viewport(width)

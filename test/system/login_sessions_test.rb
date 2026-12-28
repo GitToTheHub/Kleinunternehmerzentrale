@@ -2,6 +2,7 @@ require "application_system_test_case"
 
 class LoginSessionsSystemTest < ApplicationSystemTestCase
   test "andere Geräte auf dem Smartphone abmelden" do
+    reduce_motion
     account = Workspace.create!(email: "mobil@example.test", password: "passwort-12345")
     LoginSession.issue!(account, "Firefox/123")
     page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: 390, height: 844, deviceScaleFactor: 1, mobile: true)
@@ -13,7 +14,7 @@ class LoginSessionsSystemTest < ApplicationSystemTestCase
     assert_text "Dieses Gerät"
     assert_text "Firefox"
     assert_no_horizontal_overflow
-    click_button "Andere Geräte abmelden"
+    click_centered_button "Andere Geräte abmelden"
     assert_text "Alle anderen Geräte wurden abgemeldet"
     assert_no_text "Firefox"
     assert_equal 1, account.login_sessions.count

@@ -51,6 +51,10 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
     end
   end
 
+  def reduce_motion
+    page.driver.browser.execute_cdp("Emulation.setEmulatedMedia", features: [ { name: "prefers-reduced-motion", value: "reduce" } ])
+  end
+
   # Laufende Scrollbewegungen nach Seitenwechsel oder Fehlerfokus vor dem Selenium-Klick beenden.
   def click_centered_button(label)
     button = find_button(label)
