@@ -2,6 +2,7 @@ class BookkeepingEntry < ApplicationRecord
   include EuroAmounts
   euro_amounts :amount, :vat_amount, :deductible_percent, :business_percent, :cash_private_amount
 
+  PAYMENT_SERVICES = { "paypal" => "PayPal", "stripe" => "Stripe", "ebay" => "eBay", "github" => "GitHub Sponsors" }.freeze
   KINDS = { "income" => "Einnahme", "expense" => "Ausgabe", "deposit" => "Private Geldeinlage", "withdrawal" => "Private Geldentnahme",
             "noncash_withdrawal" => "Sach-, Nutzungs- oder Leistungsentnahme", "noncash_deposit" => "Sacheinlage (Ware / Verbrauchsmaterial)" }.freeze
   INCOME_CATEGORIES = %w[income_small income_taxable income_exempt vat_collected vat_refund asset_income].freeze
@@ -34,6 +35,11 @@ class BookkeepingEntry < ApplicationRecord
   validates :vat_amount, numericality: { greater_than_or_equal_to: 0 }
   validates :deductible_percent, numericality: { greater_than_or_equal_to: 0, less_than_or_equal_to: 100 }, allow_nil: true
   validates :payment_account, inclusion: { in: %w[business private cash] }
+  before_validation do
+    self.payment_service = nil if payment_service.blank? || payment_account == "cash" || !%w[income expense].include?(kind)
+  end
+  validates :payment_service, inclusion: { in: PAYMENT_SERVICES.keys }, allow_nil: true
+  validates :stripe_transaction_id, uniqueness: { scope: [ :workspace_id, :kind ] }, allow_nil: true
   validate :cash_allocation_rules
   validates :business_percent, numericality: { greater_than: 0, less_than_or_equal_to: 100 }
   validates :usage_notes, presence: { message: "muss den betrieblichen Anteil begründen" }, if: -> { business_percent && business_percent < 100 }
@@ -55,6 +61,7 @@ class BookkeepingEntry < ApplicationRecord
     where(tax_year: year).or(where(tax_year: nil, paid_on: Date.new(year, 1, 1)..Date.new(year, 12, 31)))
   }
 
+  def payment_service_name = PAYMENT_SERVICES[payment_service]
   def effective_year = tax_year || paid_on.year
   def effective_category = category.presence || DEFAULT_CATEGORIES[kind]
   def signed_amount = reversal? ? -amount : amount

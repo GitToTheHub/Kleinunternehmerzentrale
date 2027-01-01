@@ -25,8 +25,8 @@ class DataExport
         add(zip, "buchungsverlauf.json", JSON.pretty_generate(@workspace.booking_events.order(:id).map { |event| event.attributes.except("workspace_id") }))
       end
       if @workspace.bookkeeping_entries.exists?
-        add(zip, "buchhaltung.csv", csv(%w[Zahlungsdatum Steuerjahr Art Kategorie Beschreibung Belegnummer Betrag_EUR Steueranteil_EUR Abziehbar_Prozent Konto Rueckzahlung Rechnung_ID Urspruenglicher_Vorgang_ID Betrieblich_Prozent Nutzungsbegruendung Bargeldverwendung Bargeld_privat_EUR],
-          @workspace.bookkeeping_entries.order(:paid_on, :id).map { |e| [ e.paid_on, e.effective_year, BookkeepingEntry::KINDS.fetch(e.kind), e.effective_category, e.description, e.reference, e.amount, e.vat_amount, e.deductible_percent, e.payment_account, e.reversal, e.invoice_id, e.original_entry_id, e.business_percent, e.usage_notes, e.cash_usage, e.cash_private_amount ] }))
+        add(zip, "buchhaltung.csv", csv(%w[Zahlungsdatum Steuerjahr Art Kategorie Beschreibung Belegnummer Betrag_EUR Steueranteil_EUR Abziehbar_Prozent Konto Rueckzahlung Rechnung_ID Urspruenglicher_Vorgang_ID Betrieblich_Prozent Nutzungsbegruendung Bargeldverwendung Bargeld_privat_EUR Zahlungsdienst Stripe_Transaktions_ID],
+          @workspace.bookkeeping_entries.order(:paid_on, :id).map { |e| [ e.paid_on, e.effective_year, BookkeepingEntry::KINDS.fetch(e.kind), e.effective_category, e.description, e.reference, e.amount, e.vat_amount, e.deductible_percent, e.payment_account, e.reversal, e.invoice_id, e.original_entry_id, e.business_percent, e.usage_notes, e.cash_usage, e.cash_private_amount, e.payment_service_name, e.stripe_transaction_id ] }))
       end
       if @workspace.business_assets.exists?
         assets = @workspace.business_assets.includes(:asset_depreciations, :asset_private_uses).order(:acquired_on, :id)

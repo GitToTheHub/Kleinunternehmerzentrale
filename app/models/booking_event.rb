@@ -5,7 +5,7 @@ class BookingEvent < ApplicationRecord
   FIELDS = {
     "paid_on" => "Zahlungsdatum", "kind" => "Buchungsart", "description" => "Beschreibung",
     "reference" => "Belegnummer", "amount" => "Betrag", "category" => "Kategorie", "tax_year" => "Steuerjahr",
-    "vat_amount" => "Steueranteil", "deductible_percent" => "Abziehbarer Anteil", "payment_account" => "Zahlungsart",
+    "vat_amount" => "Steueranteil", "deductible_percent" => "Abziehbarer Anteil", "payment_account" => "Zahlungsart", "payment_service" => "Zahlungsdienst",
     "reversal" => "Rückzahlung", "invoice_id" => "Rechnung", "original_entry_id" => "Ursprungsbuchung",
     "business_percent" => "Betrieblicher Anteil", "usage_notes" => "Begründung",
     "cash_usage" => "Bargeldverwendung", "cash_private_amount" => "Privat übernommenes Bargeld"

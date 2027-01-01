@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_17_120000) do
+ActiveRecord::Schema[8.1].define(version: 2027_01_01_120000) do
   create_table "asset_depreciations", force: :cascade do |t|
     t.integer "business_asset_id", null: false
     t.integer "year", null: false
@@ -70,9 +70,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_120000) do
     t.text "usage_notes"
     t.string "cash_usage"
     t.decimal "cash_private_amount", precision: 12, scale: 2
+    t.string "payment_service"
+    t.string "stripe_transaction_id"
     t.index ["invoice_id"], name: "index_bookkeeping_entries_on_invoice_id", unique: true
     t.index ["original_entry_id"], name: "index_bookkeeping_entries_on_original_entry_id"
     t.index ["workspace_id", "paid_on"], name: "index_bookkeeping_entries_on_workspace_id_and_paid_on"
+    t.index ["workspace_id", "stripe_transaction_id", "kind"], name: "index_stripe_entries_per_workspace", unique: true, where: "stripe_transaction_id IS NOT NULL"
     t.index ["workspace_id"], name: "index_bookkeeping_entries_on_workspace_id"
   end
 
@@ -330,6 +333,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_120000) do
     t.datetime "invoice_draft_updated_at"
     t.string "invoice_draft_id"
     t.json "workflow_settings", default: {}, null: false
+    t.text "stripe_key_ciphertext"
     t.index ["email"], name: "index_workspaces_on_email", unique: true
     t.index ["invoice_draft_id"], name: "index_workspaces_on_invoice_draft_id", unique: true
     t.index ["last_active_at"], name: "index_workspaces_on_last_active_at"
