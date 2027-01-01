@@ -1,6 +1,6 @@
 <main data-controller="list-filter" data-list-filter-scope-value="invoices-<%= current_workspace&.id %>-<%= @year %>" data-action="turbo:before-render@document->list-filter#remember">
   <h1>Deine Rechnungen</h1>
-  <p>Erstelle eine Rechnung zum Ausdrucken oder lade sie auf Wunsch als strukturierte XRechnung herunter.</p>
+  <p>Erstelle eine Rechnung oder öffne deine <%= link_to "Angebote & Aufträge", sales_documents_path %>.</p>
 
   <%= render "invoices/revenue_notice" %>
 

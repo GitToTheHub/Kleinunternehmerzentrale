@@ -41,17 +41,13 @@
           <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
         </button>
         <nav id="site-navigation" data-action="click->site-navigation#navigate" class="site-nav" aria-label="Hauptnavigation">
-          <%= link_to "Startseite", root_path %>
-          <%= link_to "Rechnungen", invoices_path %>
-          <%= link_to "Angebote & Aufträge", sales_documents_path %>
-          <%= link_to "Buchhaltung", bookkeeping_entries_path %>
-          <%= link_to "Gründungskoten", gruendungskosten_path %>
-          <%= link_to "Gewerbeanmeldung", gewerbeanmeldung_path %>
-          <%= link_to "Vorteile", vorteile_path %>
+          <%= link_to "Rechnungen", invoices_path, aria: { current: ("location" if %w[invoices sales_documents].include?(controller_name) || current_page?(e_invoice_viewer_path)) } %>
+          <%= link_to "Buchhaltung", bookkeeping_entries_path, aria: { current: ("location" if %w[bookkeeping_entries bookkeeping_imports business_assets euer_adjustments euer_statements euer_expense_policies platform_payments stripe_imports].include?(controller_name)) } %>
+          <%= link_to "Hilfe", hilfe_path, aria: { current: ("page" if current_page?(hilfe_path)) } %>
           <% if current_workspace&.account? %>
             <%= button_to button_label("Abmelden", icon: :logout), session_path, method: :delete, class: "site-nav__button" %>
           <% else %>
-            <%= link_to "Anmelden", new_session_path %>
+            <%= link_to "Anmelden", new_session_path, aria: { current: ("page" if current_page?(new_session_path)) } %>
           <% end %>
         </nav>
       </div>
@@ -71,10 +67,9 @@
     <% if %w[invoices sales_documents bookkeeping_entries bookkeeping_imports business_assets euer_adjustments euer_statements euer_expense_policies].include?(controller_name) && !current_workspace&.account? %>
       <aside class="guest-notice" aria-label="Hinweis zu deinen Daten">
         <p>
-          <strong>Du arbeitest ohne Konto.</strong> Deine Daten liegen auf unserem Server.
-          Nur dieser Browser hat über ein Cookie Zugriff. Löschst du das Cookie, verlierst du den Zugang.
-          Nach 3 Monaten ohne Nutzung löschen wir deine Daten.
-          Für dauerhaften Zugriff kannst du ein <%= link_to "Konto anlegen", new_account_path %> und deine E-Mail-Adresse bestätigen.
+          <strong>Du arbeitest ohne Konto.</strong> Nur das Cookie in diesem Browser gibt dir Zugriff.
+          Nach 3 Monaten ohne Nutzung löschen wir deine Daten vom Server.
+          <%= link_to "Konto anlegen", new_account_path %> und E-Mail bestätigen, um sie zu behalten.
         </p>
       </aside>
     <% elsif workspace? && current_workspace.account? && !current_workspace.email_confirmed? %>
@@ -99,15 +94,24 @@
 
     <footer class="site-footer">
       <div class="site-footer__inner">
-        <span>Klarheit für deinen Start in die Selbstständigkeit.</span>
-        <span>Allgemeine Informationen – keine Steuer- oder Rechtsberatung.</span>
-        <%= link_to "Was ist neu?", neuigkeiten_path %>
-        <%= link_to "Nutzung", nutzung_path %>
-        <%= link_to "Datenschutz", datenschutz_path %>
-        <%= link_to "Hilfe", hilfe_path %>
-        <%= link_to "Impressum", "https://manuelbeck.software/impressum", target: "_blank", rel: "noopener" %>
-        <%= link_to "Kontakt & Fehler melden", kontakt_path %>
-        <%= link_to "Spenden", spenden_path %>
+        <nav aria-label="Gründung">
+          <strong>Gründung</strong>
+          <%= link_to "Gründungskosten", gruendungskosten_path %>
+          <%= link_to "Gewerbeanmeldung", gewerbeanmeldung_path %>
+          <%= link_to "Vorteile der Kleinunternehmerregelung", vorteile_path %>
+        </nav>
+        <nav aria-label="Zur App">
+          <strong>Zur App</strong>
+          <%= link_to "Was ist neu?", neuigkeiten_path %>
+          <%= link_to "Kontakt & Fehler melden", kontakt_path %>
+          <%= link_to "Spenden", spenden_path %>
+        </nav>
+        <nav aria-label="Rechtliches">
+          <strong>Rechtliches</strong>
+          <%= link_to "Nutzung", nutzung_path %>
+          <%= link_to "Datenschutz", datenschutz_path %>
+          <%= link_to "Impressum", "https://manuelbeck.software/impressum", target: "_blank", rel: "noopener" %>
+        </nav>
       </div>
     </footer>
   </body>

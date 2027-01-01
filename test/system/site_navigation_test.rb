@@ -119,20 +119,21 @@ class SiteNavigationTest < ApplicationSystemTestCase
     assert_selector "#late-link[tabindex='0']"
   end
 
-  test "Desktopnavigation bleibt ausgerichtet und Rechnungen stehen vor Angeboten" do
+  test "Desktopnavigation bleibt ausgerichtet und zeigt Rechnungen ohne separaten Menüpunkt für Angebote" do
     workspace = Workspace.create!(email: "navigation@example.test", password: "Navigation12345!", email_confirmed_at: Time.current)
     visit new_session_path
     fill_in "E-Mail-Adresse", with: workspace.email
     fill_in "Passwort", with: "Navigation12345!"
     click_button "Anmelden"
     assert_current_path invoices_path
-    [ 1440, 1400, 1399, 1280, 1156, 1024 ].each do |width|
+    [ 1440, 1280, 1024, 761 ].each do |width|
       viewport(width)
       visit root_path
       assert_no_selector ".site-nav-toggle", visible: true
       links = all(".site-nav a").map(&:text)
-      assert_operator links.index("Rechnungen"), :<, links.index("Angebote & Aufträge")
-      centers = page.evaluate_script("Array.from(document.querySelectorAll('.site-nav > a, .site-nav__button')).map(node => { const rect = node.getBoundingClientRect(); return rect.top + rect.height / 2; })")
+      assert_equal %w[Rechnungen Buchhaltung Hilfe], links
+      assert_selector ".site-nav__button", text: "Abmelden"
+      centers = page.evaluate_script("Array.from(document.querySelectorAll('.site-header .brand, .site-nav > a, .site-nav__button')).map(node => { const rect = node.getBoundingClientRect(); return rect.top + rect.height / 2; })")
       assert_operator centers.max - centers.min, :<=, 1
       assert_no_horizontal_overflow
     end
@@ -148,16 +149,23 @@ class SiteNavigationTest < ApplicationSystemTestCase
       find(".site-nav-toggle").click
       assert_selector ".site-nav", visible: true
       assert_selector "button[aria-expanded=true][aria-controls=site-navigation]"
+      assert_equal %w[Rechnungen Buchhaltung Hilfe Anmelden], all(".site-nav a").map(&:text)
       assert_no_horizontal_overflow
-      find(".site-nav a", text: "Angebote & Aufträge").send_keys(:escape)
+      assert_no_selector ".site-nav a[href='#{sales_documents_path}']"
+      find(".site-nav a", text: "Rechnungen").send_keys(:escape)
       assert_no_selector ".site-nav", visible: true
       assert_selector ".site-nav-toggle:focus"
       find(".site-nav-toggle[aria-label='Menü öffnen']").click
       find("main h1").click
       assert_no_selector ".site-nav", visible: true
       find(".site-nav-toggle[aria-label='Menü öffnen']").click
-      click_link "Angebote & Aufträge"
+      find(".site-nav a", text: "Rechnungen").click
+      assert_current_path invoices_path
+      assert_no_horizontal_overflow
+      within("main") { click_link "Angebote & Aufträge" }
       assert_current_path sales_documents_path
+      assert_selector ".site-nav a[aria-current][href='#{invoices_path}']", visible: :all
+      assert_selector "footer nav[aria-label='Gründung'] a", count: 3
       assert_no_selector ".site-nav", visible: true
     end
     viewport(390)
