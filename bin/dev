@@ -1,10 +1,10 @@
 #!/usr/bin/env ruby
 require "fileutils"
+require_relative "local_mkcert"
 
 ARGV.delete("--https")
 
-cert = "tmp/ssl/localhost.crt"
-key = "tmp/ssl/localhost.key"
+cert, key = LocalMkcert.files || %w[tmp/ssl/localhost.crt tmp/ssl/localhost.key]
 FileUtils.mkdir_p("tmp/ssl", mode: 0o700)
 
 unless File.file?(key) && File.file?(cert) &&

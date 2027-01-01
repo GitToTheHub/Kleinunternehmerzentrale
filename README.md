@@ -64,15 +64,27 @@ bin/dev
 `bin/dev` startet die App immer über HTTPS unter [https://localhost:4000](https://localhost:4000).
 Für einen anderen HTTPS-Port verwende beispielsweise `PORT=4443 bin/dev`.
 
-Beim ersten Start erzeugt OpenSSL ein selbstsigniertes Zertifikat und einen
-privaten Schlüssel in `tmp/ssl/`. Beide bleiben außerhalb von Git. Nach Ablauf
-wird das Zertifikat beim nächsten HTTPS-Start erneuert. Browser können eine
-Warnung anzeigen, da der Start kein Zertifikat im System als vertrauenswürdig
-einträgt. Die Verbindung lässt sich gezielt mit dem lokalen Zertifikat prüfen:
+Optional für lokal vertrauenswürdiges HTTPS unter macOS:
 
 ```sh
-curl --cacert tmp/ssl/localhost.crt https://localhost:4000/up
+brew install mkcert
+mkcert -install
 ```
+
+Die zweite Anweisung richtet eine lokale Zertifizierungsstelle ein, der das
+System auch für andere Domains vertraut. Halte den CA-Schlüssel privat.
+`bin/dev` selbst ändert keine Vertrauenseinstellungen. Mit mkcert und vorhandener
+lokaler CA nutzt es `tmp/ssl/mkcert.crt` und `tmp/ssl/mkcert.key`, erneuert sie
+bei Bedarf und lässt das bisherige Zertifikat bestehen. Nach der Einrichtung
+den Entwicklungsserver neu starten. Für eine Prüfung mit expliziter CA:
+
+```sh
+curl --cacert "$(mkcert -CAROOT)/rootCA.pem" https://localhost:4000/up
+```
+
+Ohne mkcert oder lokale CA verwendet der Start weiterhin das selbstsignierte
+OpenSSL-Paar in `tmp/ssl/` und erneuert es nach Ablauf. Browser können warnen.
+Prüfung: `curl --cacert tmp/ssl/localhost.crt https://localhost:4000/up`.
 
 Bei `Puma compiled without SSL support` lässt sich Puma unter macOS mit
 Homebrew-OpenSSL neu bauen:
