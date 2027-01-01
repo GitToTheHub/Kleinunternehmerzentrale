@@ -6,8 +6,8 @@ export function searchExpenses(query, categories) {
   const appleCare = /\bapplecare\b/.test(text)
   const words = text.split(" ").filter(word => word.length >= 3 && !stopwords.has(word))
   if (!words.length) return { type: text ? "none" : "empty", matches: [] }
-  const equipment = /\b(computer|mac|macbook|iphone|laptop|notebook|smartphone|kamera|maschine|werkzeug|drucker|hardware|server)\b/.test(text)
-  const ongoing = /\b(reparatur|reparaturen|wartung|hosting|vps|servermiete|cloud|software|lizenz|toner|papier|druckerpapier|druckerpatrone|miete|leasing)\b/.test(text)
+  const equipment = /\b(computer|mac|macbook|iphone|laptop|notebook|smartphone|handy|kamera|maschine|werkzeug|drucker|hardware|server)\b/.test(text)
+  const ongoing = /\b(reparatur|reparaturen|wartung|hosting|webhosting|vps|servermiete|serverkosten|handyvertrag|mobilfunkvertrag|cloud|software|lizenz|toner|papier|druckerpapier|druckerpatrone|miete|leasing)\b/.test(text)
   if (equipment && !ongoing && !appleCare) return { type: "equipment", matches: [] }
   const matches = categories.map(category => {
     const terms = normalize(`${category.label} ${category.terms} ${category.example || ""}`).split(" ")

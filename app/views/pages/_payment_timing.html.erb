@@ -1,0 +1,48 @@
+<section id="zahlungsdienste" aria-labelledby="zahlungsdienste-title">
+  <h3 id="zahlungsdienste-title">Stripe und eBay: Welches Datum zählt für die EÜR?</h3>
+  <p><%= link_to "Einnahme und Kosten für PayPal, Stripe, eBay oder GitHub Sponsors zusammen erfassen", providers_platform_payments_path %></p>
+  <p><strong>Zahlung, Freigabe und Bankauszahlung können auf verschiedene Tage fallen.</strong> Für die EÜR zählt grundsätzlich der Tag, an dem du wirtschaftlich über die Einnahme verfügen kannst. Nimmt ein Dienstleister das Geld in deinem Namen entgegen, kann schon der Eingang bei ihm zählen. Eine Bestellung oder eine bloße Kartenreservierung reicht dafür nicht.</p>
+
+  <h4>Stripe: Am 31. Dezember bezahlt, am 7. Januar verfügbar</h4>
+  <p><strong>„Erfolgreich“ ist mehr als eine Reservierung.</strong> Laut Stripe ist die Zahlung bei diesem Status abgeschlossen. Ist das Geld am 31. Dezember für dich bei Stripe eingegangen, spricht das für Dezember. War die Karte nur autorisiert und ging das Geld erst im Januar ein, zählt der Januar.</p>
+  <p>„Geldmittel verfügbar“ (<code>available_on</code>) zeigt, wann du das Guthaben regulär nutzen kannst. Das ist nicht automatisch der Zuflusstag. Auch <code>created</code> zeigt nur, wann Stripe die Saldenbuchung angelegt hat.</p>
+  <p>Vergleiche die Zahlungsdetails mit dem Saldenbericht in derselben Zeitzone. Bleibt der Eingang unklar, frage Stripe mit der Zahlungs-ID: „An welchem Tag hat Stripe das Geld für mich erhalten, unabhängig von der Freigabe zur Auszahlung?“ Die <%= link_to "Zehn-Tage-Regel", hilfe_path(anchor: "zehn-tage-regel") %> gilt nicht für eine einmalige Unterstützung.</p>
+
+  <h4>Was trage ich bei einer Zahlung in US-Dollar ein?</h4>
+  <p>Beispiel: Jemand unterstützt dein Projekt mit 10,00 USD. Stripe rechnet in Euro ab. Solange der Nettobetrag nur geschätzt ist, prüfe die endgültigen Werte im <%= link_to "Stripe-Saldenbericht mit Einzeltransaktionen", "https://docs.stripe.com/reports/balance" %>. Suche die Zahlungs-ID und prüfe zuerst, ob <code>currency</code> auf EUR steht.</p>
+  <ul>
+    <li><strong>9,30 € Einnahme</strong> (<code>gross</code>): Erfasse den Eurobetrag vor Gebühren. Notiere den ursprünglichen Dollarbetrag in der Beschreibung und bewahre den Umrechnungsnachweis auf.</li>
+    <li><strong>0,70 € Ausgabe</strong> (<code>fee</code>): Diese Gebühr verrechnet Stripe im Beispiel direkt am 31. Dezember. Gib sie als positiven Betrag ein.</li>
+    <li><strong>8,60 € verbleiben</strong> (<code>net</code>): Das ist der Rest dieser Zahlung. Erfasse weder diesen Betrag noch die ursprünglichen 10,00 USD zusätzlich.</li>
+  </ul>
+  <h4>Warum zeigt Stripe einen anderen Nettobetrag?</h4>
+  <p>Öffne „Transaktionen“ → „Alle Aktivitäten“ (gegebenenfalls unter „Mehr“). Dort siehst du die einzelne Zahlung und separat berechnete Gebühren, etwa für die Betrugsprüfung „Radar“.</p>
+  <p>Beispiel: Stripe belastet am 1. Januar weitere 0,10 € für Radar. Die Zahlungsansicht zeigt insgesamt 0,80 € Gebühren und geschätzt 8,50 € netto. Buche nur die beiden Einzelbeträge von 0,70 € und 0,10 € als Ausgaben, nicht zusätzlich die Summe. Solange die 8,60 € noch ausstehen, kann der verfügbare Saldo deshalb bei −0,10 € liegen.</p>
+  <p>Prüfe für jede Gebühr den tatsächlichen Abzug. Ein Dezemberdatum im Beschreibungstext ist nicht automatisch der Zahlungstag. Bei regelmäßig wiederkehrenden Gebühren rund um den Jahreswechsel prüfst du zusätzlich die Voraussetzungen der Zehn-Tage-Regel.</p>
+  <p><%= link_to "Stripe: Belege, freiwillige Unterstützung und Buchungsbeispiel", hilfe_path(anchor: "stripe") %></p>
+
+  <h4 id="ebay">eBay: Verkauf bezahlt, Auszahlung einbehalten</h4>
+  <p>„Käufer hat bezahlt“ und „Beträge verfügbar ab ca.“ können auf verschiedene Jahre fallen. Der zweite Termin ist eine Schätzung. Hat eBay Sarl das Geld schon im Dezember für dich erhalten und wartet nur noch auf den Versandnachweis, spricht das für Dezember. „Wird bearbeitet“ allein belegt den Eingang noch nicht.</p>
+  <p>Suche die Bestellnummer unter „Zahlungen“ → „Alle Transaktionen“. Öffne „Transaktionsdetails ansehen“ und vergleiche unter „Transaktionsstatus“ die Daten für „Vom Käufer bezahlt“, „In Bearbeitung“ und „Betrag verfügbar“. Der tatsächliche Freigabetag kann von der Schätzung auf dem Bestellbeleg abweichen.</p>
+  <p>Gleiche die Bestellung im <%= link_to "eBay-Transaktionsbericht", "https://www.ebay.de/help/selling/fees-credits-invoices/abgleichen-ihrer-ebayverkaufstransaktionen-im-rahmen-der-zahlungsabwicklung?id=4847" %> mit Versandetiketten, Gebühren und Auszahlung ab. Die Monatssumme „Bestellungen“ kann bereits um Gebühren gekürzt sein.</p>
+
+  <h4>Warum sind die „Bestelleinnahmen“ kleiner als der Verkaufserlös?</h4>
+  <p>Beispiel für einen betrieblichen Warenverkauf ohne Verkaufsgebühr: Der Käufer zahlt 40,00 € für die Ware und 5,00 € für den Versand. Du kaufst über eBay ein Versandetikett für 5,00 €.</p>
+  <ul>
+    <li><strong>45,00 € Einnahme:</strong> Der vom Käufer gezahlte Versand gehört hier zum Erlös.</li>
+    <li><strong>5,00 € Ausgabe:</strong> Erfasse das Versandetikett einmal, auch wenn es im Einzelbeleg und im Monatsbericht steht.</li>
+    <li><strong>40,00 € Bestelleinnahmen:</strong> Das ist der Rest nach Abzug des Etiketts, nicht der volle Erlös.</li>
+  </ul>
+  <p>Steht im Beleg „von eBay vom Käufer eingezogen“, etwa bei einer ausländischen Steuer (GST)? Prüfe, welchen Betrag eBay selbst abführt und welcher dir zusteht. Übernimm nicht ungeprüft den Gesamtbetrag und buche die Steuer nicht als Verkaufsgebühr.</p>
+
+  <p><strong>Für beide Dienste:</strong> Trage den geprüften Zuflusstag als „Datum des Zahlungseingangs“ und die Zahlungs- oder Bestellnummer als Belegnummer ein. Die spätere Auszahlung auf dein Geschäftskonto ist keine zweite Einnahme.</p>
+  <p class="invoice-hint__sources">
+    <%= link_to "§ 11 EStG", "https://www.gesetze-im-internet.de/estg/__11.html" %> ·
+    <%= link_to "BMF: Zufluss bei Bevollmächtigten", "https://ao.bundesfinanzministerium.de/esth/2025/A-Einkommensteuergesetz/II-Einkommen-2-24b/6-Vereinnahmung-und-Verausgabung-11-11b/Paragraf-11/inhalt.html" %> ·
+    <%= link_to "Stripe: Zahlungsstatus", "https://docs.stripe.com/payments/paymentintents/lifecycle" %> ·
+    <%= link_to "Stripe: Guthabenstatus", "https://docs.stripe.com/payments/balances?locale=de-DE" %> ·
+    <%= link_to "Stripe: Zahlungsbedingungen, Abschnitt 4.2", "https://stripe.com/de/legal/ssa-service-terms" %> ·
+    <%= link_to "eBay: Zahlungsabwicklung", "https://pages.ebay.de/payment/2.0/terms.html" %> ·
+    <%= link_to "eBay: Steuern bei Auslandsverkäufen", "https://www.ebay.de/help/policies/selling-policies/grundsatz-zu-steuern?id=4348" %>
+  </p>
+</section>

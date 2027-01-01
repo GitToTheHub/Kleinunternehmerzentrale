@@ -21,3 +21,4 @@ pin "unsaved_changes", to: "unsaved_changes.js"
 pin "suggestion_navigation", to: "suggestion_navigation.js"
 pin "dialog_frame", to: "dialog_frame.js"
 pin "form_validation", to: "form_validation.js"
+pin "stripe_report", to: "stripe_report.js", preload: false

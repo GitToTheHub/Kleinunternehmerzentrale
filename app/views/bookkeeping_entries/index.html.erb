@@ -1,29 +1,48 @@
 <% content_for :title, "Meine Buchhaltung" %>
-<main data-controller="list-filter" data-list-filter-scope-value="bookkeeping_entries-<%= current_workspace&.id %>-<%= @year %>" data-action="turbo:before-render@document->list-filter#remember">
-  <h1>Meine Buchhaltung</h1>
-  <%= form_with url: bookkeeping_entries_path, method: :get, class: "bookkeeping-year-filter", data: { controller: "auto-submit", action: "change->auto-submit#submit" } do |form| %>
-    <div class="field"><%= form.label :year, "Kalenderjahr" %><%= form.select :year, @available_years, { selected: @year, include_blank: false } %></div>
-  <% end %>
+<main class="ledger" data-controller="list-filter" data-list-filter-scope-value="bookkeeping_entries-<%= current_workspace&.id %>-<%= @year %>" data-action="turbo:before-render@document->list-filter#remember">
+  <div class="ledger-heading">
+    <h1>Meine Buchhaltung</h1>
+    <%= form_with url: bookkeeping_entries_path, method: :get, class: "bookkeeping-year-filter", data: { controller: "auto-submit", action: "change->auto-submit#submit" } do |form| %>
+      <div class="field"><%= form.label :year, "Kalenderjahr" %><%= form.select :year, @available_years, { selected: @year, include_blank: false } %></div>
+    <% end %>
+  </div>
   <%= render "overview" %>
-  <p><%= link_to "Buchhaltung im Alltag: Belege, private Zahlungen und gemischte Kosten", hilfe_path(anchor: "buchhaltung-im-alltag") %></p>
-  <div class="invoice-actions">
+  <div class="ledger-heading">
+    <h2>Was ist passiert?</h2>
     <%= link_to button_label("Neue Buchung", icon: :add), new_bookkeeping_entry_path, class: "button button--primary" %>
-    <%= link_to button_label("Anlageverzeichnis", icon: :asset), business_assets_path, class: "button button--secondary" %>
-    <%= link_to button_label("Bisherige Buchhaltung übernehmen", icon: :upload), new_bookkeeping_import_path, class: "button button--secondary" %>
+  </div>
+  <div class="ledger-actions">
+    <%= link_to new_platform_payment_path, class: "booking-type-option" do %>
+      <strong class="booking-category-heading"><%= bookkeeping_icon("income") %>Geld erhalten</strong>
+      <small>Überweisung, Bargeld, Stripe, PayPal oder andere Plattformen</small>
+    <% end %>
+    <%= link_to new_bookkeeping_entry_path(kind: "expense"), class: "booking-type-option" do %>
+      <strong class="booking-category-heading"><%= bookkeeping_icon("expense") %>Geld ausgegeben</strong>
+      <small>Auch vom Privatkonto, etwa für Hosting</small>
+    <% end %>
+  </div>
+  <%= render "guide_topics" %>
+  <% if @report.entries.empty? && @report.imports.empty? && @report.asset_rows.empty? && @report.adjustments.empty? %>
+    <p>Starte mit der ersten Zahlung. Datum, Betrag und eine kurze Beschreibung helfen dir beim Abgleich. Deine Belege bewahrst du selbst auf, ohne sie hier hochzuladen.</p>
+  <% end %>
+  <div class="invoice-actions">
     <%= link_to button_label("EÜR für ELSTER vorbereiten", icon: :external), prepare_euer_bookkeeping_entries_path(year: @year), class: "button button--secondary" %>
+    <%= link_to button_label("Bisherige Buchhaltung übernehmen", icon: :upload), new_bookkeeping_import_path(year: @year), class: "action-link" %>
   </div>
   <% @report.warnings.each do |message| %><div class="flash-message flash-message--alert" role="status"><%= message %></div><% end %>
   <%= render "imports" %>
-  <h2>Erfasste Buchungen <%= @year %></h2>
-  <p><%= link_to "Buchungsverlauf ansehen", history_bookkeeping_entries_path %></p>
-  <p>Privat bezahlte betriebliche Kosten werden automatisch auch als Einlage berücksichtigt. Solche Geldbewegungen erscheinen mit einem Link zu ihrer Quelle; du brauchst sie nur einmal zu erfassen.</p>
+  <% if @report.entries.any? %>
+    <h2>Erfasste Buchungen <%= @year %></h2>
+    <p>Vergleiche deine Liste mit Kontoauszügen und Belegen. Suche z. B. nach PayPal. Für eine Erstattung wähle „Erstattung erfassen“ bei der ursprünglichen Ausgabe.</p>
+  <% end %>
   <%= render "shared/list_filter", list: :bookkeeping_entries if @report.entries.any? %>
   <% BookkeepingEntriesHelper::BOOKING_ACTIONS.each do |kind, action| %>
+    <% entries = @report.entries.select { |entry| entry.kind == kind } %>
+    <% movements = %w[deposit withdrawal].include?(kind) ? @report.automatic_money_movements(kind) : [] %>
+    <% next if entries.empty? && movements.empty? %>
     <section id="<%= kind %>">
       <h2><%= action.fetch(:title) %></h2>
-      <% entries = @report.entries.select { |entry| entry.kind == kind } %>
-      <% movements = %w[deposit withdrawal].include?(kind) ? @report.automatic_money_movements(kind) : [] %>
-      <% if entries.any? %><%= render "entries", entries: entries %><% elsif movements.empty? %><p>Noch keine Vorgänge in dieser Tabelle.</p><% end %>
+      <%= render "entries", entries: entries if entries.any? %>
       <% if movements.any? %>
         <p>Aus deinen Zahlungen automatisch berücksichtigt. Bearbeite bei Bedarf die ursprüngliche Zahlung; lege hierfür keinen weiteren Vorgang an.</p>
         <div class="bookkeeping-table bookkeeping-movements-table"><table><thead><tr><th>Datum</th><th>Beschreibung</th><th>Betrag</th><th>Herkunft</th></tr></thead><tbody>
@@ -32,6 +51,15 @@
       <% end %>
     </section>
   <% end %>
-  <%= render "assets" %>
-  <%= render "adjustments" %>
+  <nav class="ledger-more" aria-label="Weitere Buchhaltungsfunktionen">
+    <%= link_to "Buchungsverlauf ansehen", history_bookkeeping_entries_path %>
+    <%= link_to "Anlageverzeichnis", business_assets_path %>
+    <%= link_to "Hilfe zur Buchhaltung", hilfe_path(anchor: "buchhaltung-im-alltag") %>
+  </nav>
+  <%= render "assets" if @report.asset_rows.any? %>
+  <% if @report.adjustments.any? %>
+    <%= render "adjustments" %>
+  <% else %>
+    <%= link_to button_label("Steuerliche Ergänzung erfassen", icon: :add), new_euer_adjustment_path(year: @year), class: "action-link" %>
+  <% end %>
 </main>

@@ -7,6 +7,11 @@ class BusinessAssetsController < ApplicationController
 
   def new
     @asset = BusinessAsset.new(acquired_on: Date.current, paid_on: Date.current, useful_life: 3)
+    if (device = BookingGuide::DEVICES[params[:device]])
+      @asset.name = device
+      @asset.origin = params[:origin] if BusinessAsset::ORIGINS.key?(params[:origin])
+      @asset.useful_life = nil
+    end
     build_schedule_row
   end
 

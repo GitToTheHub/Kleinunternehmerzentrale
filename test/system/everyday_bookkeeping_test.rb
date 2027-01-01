@@ -28,14 +28,14 @@ class EverydayBookkeepingSystemTest < ApplicationSystemTestCase
     click_button "Buchungsart ändern"
     find("#bookkeeping_entry_kind_expense").find(:xpath, "ancestor::label").click
     assert_no_selector ".booking-groups .booking-type-group"
-    assert_field "Gezahlter Betrag in Euro", with: "100"
+    assert_field "Gezahlter Betrag in Euro", with: "100,00"
     assert_field "Beschreibung", with: "Umbuchung zur Einlage"
     click_button "Buchungsart ändern" if page.has_button?("Buchungsart ändern", wait: 0)
     choose "bookkeeping_entry_kind_deposit"
     assert_no_select "bookkeeping_entry_category"
-    assert_field "Eingelegter Betrag in Euro", with: "100"
+    assert_field "Eingezahlter Betrag in Euro", with: "100,00"
     assert_no_selector ".booking-groups .booking-type-group"
-    assert_selector "[data-euer-entry-target=kindLabel]", text: "Private Geldeinlage"
+    assert_selector "[data-euer-entry-target=kindLabel]", text: "Eigenes Geld in den Betrieb gezahlt"
     assert_selector ".booking-kind-description", text: BookkeepingEntriesHelper::BOOKING_ACTIONS.fetch("deposit").fetch(:hint)
     click_button "Buchungsart ändern"
     assert_selector ".booking-groups .booking-type-group", count: 2
@@ -75,7 +75,7 @@ class EverydayBookkeepingSystemTest < ApplicationSystemTestCase
     fill_in "Wie hast du den Anteil ermittelt?", with: "Auswertung der Telefonate Januar bis März"
     select "Privatkonto / privat bezahlt", from: "Bezahlt von"
     assert_text "12,00 € betrieblich, 8,00 € privat"
-    assert_text "12,00 € werden zusätzlich als Einlage berücksichtigt"
+    assert_text "12,00 € hast du für den Betrieb selbst bezahlt"
     page.current_window.resize_to(390, 844)
     assert_no_horizontal_overflow
     page.save_screenshot(Rails.root.join("tmp/screenshots/everyday-expense-mobile.png"))
@@ -111,7 +111,7 @@ class EverydayBookkeepingSystemTest < ApplicationSystemTestCase
   test "private use is maintained on the asset and offsets annual depreciation" do
     visit new_business_asset_path
     fill_in "Bezeichnung des Anlageguts", with: "Gemischt genutzter Mac"
-    fill_in "Steuerliche Anschaffungskosten / Einlagewert in Euro", with: "1200"
+    fill_in "Kaufpreis oder Wert bei Übernahme in Euro", with: "1200"
     fill_in "business_asset_acquired_on_display", with: "01.01.2026"
     fill_in "business_asset_paid_on_display", with: "01.01.2026"
     find("summary", text: "Private Mitnutzung", exact_text: true).click

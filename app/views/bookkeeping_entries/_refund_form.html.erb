@@ -9,7 +9,8 @@
     <% if original.kind == "income" %>
       <%= render "payment_account", form: form %>
     <% else %>
-    <div class="field"><%= form.label :payment_account, original.kind == "income" ? "Bezahlt von" : "Geld erhalten auf" %><%= form.select :payment_account, [["Betriebskonto / Betriebskasse", "business"], ["Privatkonto", "private"]] %><small>Wähle das Konto, über das die Rückzahlung tatsächlich erfolgt ist. Die App berücksichtigt bei einem Privatkonto auch die zugehörige Einlage oder Entnahme.</small></div>
+    <div class="field"><%= form.label :payment_account, original.kind == "income" ? "Bezahlt von" : "Geld erhalten auf" %><%= form.select :payment_account, [["Betriebskonto / Betriebskasse", "business"], ["Privatkonto", "private"]] %><small>Wähle das Konto, über das die Rückzahlung tatsächlich erfolgt ist. Die App korrigiert den privat bezahlten Anteil automatisch.</small></div>
+    <%= render "bookkeeping_entries/payment_service", form: form %>
     <% end %>
     <div class="field"><%= form.label :reference, "Beleg- oder Rechnungsnummer" %><%= form.text_field :reference %></div>
     <div class="field field--wide"><%= form.label :description, "Beschreibung der Rückzahlung" %><%= form.text_area :description, required: true, data: { controller: "textarea-autosize", action: "input->textarea-autosize#resize" } %></div>

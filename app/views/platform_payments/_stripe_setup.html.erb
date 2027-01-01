@@ -1,0 +1,28 @@
+<section aria-labelledby="stripe-setup">
+  <h2 id="stripe-setup">Stripe verbinden</h2>
+  <p>Die App liest Zahlungen und Gebühren. Du bestätigst jede Übernahme.</p>
+  <% if @install_url %>
+    <p>Wähle bei Stripe dein Konto und bestätige den Lesezugriff. Danach kommst du automatisch zurück. Die App speichert die Freigabe verschlüsselt in deinem Konto, bis du die Verbindung trennst.</p>
+    <%= link_to button_label("Mit Stripe verbinden", icon: :external), @install_url, class: "button button--primary", data: { turbo: false }, rel: "noreferrer" %>
+  <% else %>
+    <ol class="stripe-steps">
+      <li>
+        <p>Klicke bei Stripe im Live-Modus oben rechts auf <strong>„+ Geheimschlüssel erstellen“</strong>.</p>
+        <%= link_to button_label("Schlüssel bei Stripe einrichten", icon: :external), "https://dashboard.stripe.com/apikeys", target: "_blank", rel: "noopener noreferrer", class: "button button--primary" %>
+      </li>
+      <li>
+        Wähle <strong>„Mit einem Drittanbieter-Service teilen“</strong>.
+        <p>Anbietername: <strong>Kleinunternehmerzentrale</strong><br>
+          Website: <strong>https://kleinunternehmerzentrale.de</strong></p>
+        Wähle <strong>„Benutzerdefinierte Berechtigungen“</strong>.
+      </li>
+      <li>
+        Gebe im Suchfeld ein: <code><%= StripeBalanceTransactions::ENDPOINT.path %></code>, wähle für <code>Balance</code> <code>Lesen</code> aus und klicke auf <code>Weiter</code>.
+      </li>
+      <li>
+        Klicke auf <strong>„Schlüssel erstellen“</strong>. Kopiere den Code mit <code>rk_live_</code> und füge ihn unten ein.
+      </li>
+    </ol>
+    <%= render "stripe_connection", connection: @connection %>
+  <% end %>
+</section>

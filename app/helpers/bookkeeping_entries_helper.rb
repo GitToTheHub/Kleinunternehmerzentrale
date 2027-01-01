@@ -6,12 +6,14 @@ module BookkeepingEntriesHelper
     number_with_precision(entry.amount, precision: 2, separator: ",", delimiter: "")
   end
 
+  BANKNOTE = "M2 5h20v14H2zM2 9a4 4 0 0 0 4-4M18 5a4 4 0 0 0 4 4M2 15a4 4 0 0 1 4 4M18 19a4 4 0 0 1 4-4M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0".freeze
   BOOKING_ICON_PATHS = {
+    "cash" => BANKNOTE,
     "business" => "M3 7h18v14H3ZM8 7V3h8v4M3 12h18M10 12v3h4v-3",
     "private_money" => "M9 7a3 3 0 1 0 6 0 3 3 0 0 0-6 0M5 21v-3a7 7 0 0 1 14 0v3M3 10v5m-2-2 2 2 2-2M21 15v-5m-2 2 2-2 2 2",
     "noncash" => "m3 7 9-4 9 4-9 4ZM3 7v10l9 4 9-4V7M12 11v10M7 5l10 4",
-    "income" => "M12 3v11m-4-4 4 4 4-4M4 15v6h16v-6",
-    "expense" => "M12 14V3m-4 4 4-4 4 4M4 15v6h16v-6",
+    "income" => "#{BANKNOTE}M30 4v16m-4-4 4 4 4-4",
+    "expense" => "#{BANKNOTE}M30 20V4m-4 4 4-4 4 4",
     "deposit" => "M3 6h17v15H3ZM3 6V3h14v3M16 11v5m-2-2.5h4",
     "withdrawal" => "M3 6h17v15H3ZM3 6V3h14v3M14 13.5h4",
     "noncash_deposit" => "m3 7 9-4 9 4-9 4ZM3 7v10l9 4 9-4V7M12 11v10M16 14v4m-2-2h4",
@@ -19,40 +21,41 @@ module BookkeepingEntriesHelper
   }.freeze
 
   def bookkeeping_icon(key)
+    view_box = %w[income expense].include?(key.to_s) ? "0 0 36 24" : "0 0 24 24"
     content_tag(:svg, tag.path(d: BOOKING_ICON_PATHS.fetch(key.to_s)),
-      class: "booking-category-icon", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor",
+      class: "booking-category-icon booking-category-icon--#{key}", viewBox: view_box, fill: "none", stroke: "currentColor",
       "stroke-width" => 1.6, "stroke-linecap" => "round", "stroke-linejoin" => "round",
       "aria-hidden" => true, focusable: false)
   end
 
   BOOKING_GROUPS = {
-    "business" => { title: "Betriebliche Einnahmen und Ausgaben", hint: "Zahlungen von Kunden und bezahlte Kosten für deinen Betrieb.", kinds: %w[income expense] },
-    "private_money" => { title: "Zwischen Privat und Betrieb", hint: "Hier geht es um Geld und Gegenstände, die zwischen dir als Privatperson und deinem Betrieb wechseln. Wähle, ob du Geld oder eine Sache einbringst oder privat entnimmst.", kinds: %w[deposit withdrawal noncash_deposit noncash_withdrawal] }
+    "business" => { title: "Betriebliche Einnahmen und Ausgaben", hint: "Wähle die Zahlung, die auf deinem Konto oder in bar stattgefunden hat.", kinds: %w[income expense] },
+    "private_money" => { title: "Zwischen Privat und Betrieb", hint: "Nur wenn Geld oder Gegenstände zwischen dir und dem Betrieb wechseln. Eine privat bezahlte Betriebsrechnung gehört oben zu „Ausgabe“.", kinds: %w[deposit withdrawal noncash_deposit noncash_withdrawal] }
   }.freeze
 
   BOOKING_ACTIONS = {
     "income" => { title: "Einnahmen", button: "Einnahme erfassen",
-      hint: "Geld, das du für Leistungen oder Waren deines Betriebs tatsächlich erhalten hast.",
-      example: "Ein Kunde bezahlt deine Rechnung.",
+      hint: "Geld, das du durch deine betriebliche Tätigkeit erhalten hast.",
+      example: "Ein Kunde bezahlt die Website-Pflege oder jemand unterstützt dein betriebliches Softwareprojekt.",
       detail: "Auch Kundenzahlungen auf dein Privatkonto und Barzahlungen sind Betriebseinnahmen. Wähle unter „Zahlungsart“, wie du das Geld erhalten hast." },
     "expense" => { title: "Ausgaben", button: "Ausgabe erfassen",
       hint: "Kosten für deinen Betrieb, die du bezahlt hast. Das gilt auch, wenn du vom Privatkonto bezahlt hast.",
       example: "Du bezahlst ein Software-Abo oder deine betriebliche Telefonrechnung.",
-      detail: "Wähle bei privater Zahlung „Privatkonto / privat bezahlt“. Die App berücksichtigt die zugehörige Einlage automatisch; erfasse dafür keine zweite Geldeinlage. Länger genutzte Ausstattung wie Computer erfasst du über „Anlagegut erfassen“." },
-    "deposit" => { title: "Private Geldeinlagen", button: "Geldeinlage erfassen",
+      detail: "Das Zahlungsdatum kann vom Rechnungsdatum abweichen." },
+    "deposit" => { title: "Eigenes Geld in den Betrieb gezahlt", button: "Geldeinlage erfassen",
       hint: "Du überträgst eigenes Geld aus deinem privaten Bereich auf dein Betriebskonto oder in die betriebliche Kasse.",
-      example: "Du überweist 300 Euro vom Privatkonto auf dein Betriebskonto.",
-      detail: "Bezahlst du stattdessen eine betriebliche Rechnung direkt vom Privatkonto, erfasse eine Betriebsausgabe mit „Privatkonto / privat bezahlt“. Die App berücksichtigt die Einlage dann automatisch." },
+      example: "Du überweist 300,00 € vom Privatkonto auf dein Betriebskonto. Das ist eine Privateinlage und erhöht nicht deinen Gewinn.",
+      detail: "Bezahlst du stattdessen eine betriebliche Rechnung direkt vom Privatkonto, erfasse eine Betriebsausgabe mit „Privatkonto / privat bezahlt“. Eine zweite Buchung ist nicht nötig." },
     "withdrawal" => { title: "Private Geldentnahmen", button: "Geldentnahme erfassen",
       hint: "Du nimmst Geld aus deinem Betrieb für private Zwecke oder bezahlst eine private Rechnung vom Betriebskonto.",
       example: "Du überweist 200 Euro vom Betriebskonto auf dein Privatkonto.",
       detail: "Eine Kundenzahlung auf dein Privatkonto erfasst du dagegen als Betriebseinnahme. Die App berücksichtigt die zugehörige Geldentnahme automatisch. Rein private Zahlungen auf deinem Privatkonto lässt du weg." },
-    "noncash_deposit" => { title: "Sacheinlagen", button: "Sacheinlage erfassen",
+    "noncash_deposit" => { title: "Private Waren in den Betrieb übernommen", button: "Sacheinlage erfassen",
       hint: "Du übernimmst einen bisher privaten Gegenstand in deinen Betrieb. Hier erfasst du private Waren und Verbrauchsmaterial.",
-      detail: "Ein bisher privater Mac kann ebenfalls eine Sacheinlage sein. Erfasse ihn als Anlagegut mit dem Zugang „Aus Privatvermögen eingelegt“, nicht zusätzlich hier. Ein neuer betrieblicher Kauf vom Privatkonto ist eine Anschaffung mit privater Zahlung. Einen privaten Gegenstand nur gelegentlich beruflich zu nutzen, bedeutet noch nicht automatisch, ihn ins Betriebsvermögen zu übernehmen." },
+      detail: "Einen bisher privaten Computer erfasst du stattdessen als Anlagegut mit dem Zugang „Bisher privat genutzt“. Ein neuer betrieblicher Kauf vom Privatkonto ist eine Anschaffung mit privater Zahlung. Einen privaten Gegenstand nur gelegentlich beruflich zu nutzen, bedeutet noch nicht automatisch, ihn ins Betriebsvermögen zu übernehmen." },
     "noncash_withdrawal" => { title: "Sach-, Nutzungs- und Leistungsentnahmen", button: "Sach-, Nutzungs- oder Leistungsentnahme erfassen",
       hint: "Du entnimmst Waren für private Zwecke oder nutzt betriebliche Gegenstände und Leistungen privat. Dabei fließt kein Geld.",
-      example: "Sachentnahme: Ware für dich selbst mitnehmen. Nutzungsentnahme: eine betriebliche Maschine privat nutzen. Leistungsentnahme: Ein Mitarbeiter streicht während seiner bezahlten Arbeitszeit deine private Wohnung.",
+      example: "Du nimmst Ware aus dem Betrieb für dich selbst mit.",
       detail: "Bei einer Nutzungsentnahme bleibt der Gegenstand im Betrieb. Bei einer Leistungsentnahme nutzt du betriebliche Leistungen für private Zwecke. Trage den steuerlich ermittelten Wert ein. Die private Nutzung eines Anlageguts kannst du auch direkt beim Anlagegut verwalten. Erfasse denselben Wert nur einmal. Eine dauerhafte Privatentnahme eines Anlageguts erfasst du direkt im Anlageverzeichnis." }
   }.freeze
 
@@ -84,7 +87,7 @@ module BookkeepingEntriesHelper
     "expense_repairs" => "Wartung einer Maschine oder Reparatur eines Computers",
     "expense_staff" => "Gehälter, Löhne oder Arbeitgeberbeiträge",
     "expense_services" => "Leistungen von Subunternehmern oder anderen Selbstständigen",
-    "expense_advice" => "Steuerberatung, Rechtsberatung oder Buchführung",
+    "expense_advice" => "Buchführung oder rechtliche Prüfung eines Vertrags",
     "expense_training" => "Beruflicher Kurs, Seminar oder Schulung",
     "expense_travel" => "Hotelübernachtung auf einer Geschäftsreise",
     "expense_vehicle_leasing" => "Leasingrate für ein betriebliches Fahrzeug",
@@ -101,12 +104,12 @@ module BookkeepingEntriesHelper
     "expense_interest" => "Zinsen für einen betrieblichen Betriebsmittelkredit",
     "input_vat" => "Abziehbare Vorsteuer; für Kleinunternehmer regelmäßig nicht anwendbar",
     "vat_payment" => "Umsatzsteuer ans Finanzamt, etwa bei Reverse Charge",
-    "expense_other" => "Kontoführungsgebühren oder weitere nicht gesondert zugeordnete Kosten",
+    "expense_other" => "Kontoführungsgebühren oder Zahlungsgebühren, etwa bei Stripe",
     "expense_limited" => "Sonstige Ausgaben mit steuerlich begrenztem Abzug"
   }.freeze
 
   def bookkeeping_kind_label(kind)
-    return BOOKING_ACTIONS.fetch(kind).fetch(:title) if kind.start_with?("noncash_")
+    return BOOKING_ACTIONS.fetch(kind).fetch(:title) if kind.start_with?("noncash_") || kind == "deposit"
 
     BookkeepingEntry::KINDS.fetch(kind)
   end
@@ -128,7 +131,7 @@ module BookkeepingEntriesHelper
   end
 
   EVERYDAY_CATEGORIES = {
-    "income_small" => "Geld von Kunden für Leistungen oder Waren",
+    "income_small" => "Einnahmen aus Leistungen, Waren oder betrieblicher Unterstützung",
     "expense_phone" => "Telefon und Internet – zum Beispiel Mobilfunkvertrag",
     "expense_it" => "Software und Online-Dienste – zum Beispiel Lizenzen oder Hosting",
     "expense_supplies" => "Büromaterial – zum Beispiel Papier oder Stifte",
@@ -142,8 +145,8 @@ module BookkeepingEntriesHelper
 
   CATEGORY_HELP = {
     "income_small" => {
-      explanation: "Für deine normalen Einnahmen als Kleinunternehmer: Geld, das Kunden für deine Leistungen oder Waren bezahlen.",
-      example: "Beispiel: Ein Kunde bezahlt deine Rechnung für eine Beratung."
+      explanation: "Für deine normalen Einnahmen als Kleinunternehmer, auch wenn du das Geld über einen Zahlungsdienst erhältst.",
+      example: "Beispiel: Ein Kunde bezahlt deine Rechnung für IT-Support."
     },
     "vat_refund" => {
       explanation: "Diese Kategorie brauchst du als Kleinunternehmer meist nicht. Wähle sie nur, wenn das Finanzamt dir ausdrücklich betriebliche Umsatzsteuer zurückerstattet oder gutschreibt. Eine Einkommensteuererstattung gehört nicht in die EÜR.",
@@ -177,11 +180,11 @@ module BookkeepingEntriesHelper
 
   ENTRY_COPY = {
     "income" => { amount_label: "Erhaltener Betrag in Euro", amount_hint: "Trage den tatsächlich erhaltenen betrieblichen Betrag ein.", description_label: "Beschreibung", description_hint: "Beschreibe, wofür du das Geld erhalten hast." },
-    "expense" => { amount_label: "Gezahlter Betrag in Euro", amount_hint: "Trage den bezahlten Rechnungsbetrag einschließlich Umsatzsteuer ein. Bei gemischter Nutzung gibst du den betrieblichen Anteil weiter unten an.", description_label: "Beschreibung", description_hint: "Beschreibe, wofür du das Geld ausgegeben hast." },
-    "deposit" => { amount_label: "Eingelegter Betrag in Euro", amount_hint: "Trage den Geldbetrag ein, den du in den Betrieb eingezahlt hast.", description_label: "Beschreibung", description_hint: "Beschreibe die private Einzahlung, zum Beispiel eine Überweisung auf dein Betriebskonto." },
+    "expense" => { amount_label: "Gezahlter Betrag in Euro", amount_hint: "Gesamtbetrag einschließlich Umsatzsteuer, auch bei privater Mitnutzung.", description_label: "Beschreibung", description_hint: "Beschreibe, wofür du das Geld ausgegeben hast." },
+    "deposit" => { amount_label: "Eingezahlter Betrag in Euro", amount_hint: "Trage den Geldbetrag ein, den du in den Betrieb eingezahlt hast.", description_label: "Beschreibung", description_hint: "Beschreibe die private Einzahlung, zum Beispiel eine Überweisung auf dein Betriebskonto." },
     "withdrawal" => { amount_label: "Entnommener Betrag in Euro", amount_hint: "Trage den Geldbetrag ein, den du privat entnommen hast.", description_label: "Beschreibung", description_hint: "Beschreibe die private Entnahme, zum Beispiel eine Überweisung vom Betriebskonto auf dein Privatkonto." },
     "noncash_withdrawal" => { amount_label: "Steuerlicher Entnahmewert in Euro", amount_hint: "Trage den steuerlich anzusetzenden Wert der Entnahme ein. Bei privater Nutzung ist das der steuerlich ermittelte Nutzungswert, nicht der Kaufpreis des Gegenstands. Dabei fließt kein Geld.", description_label: "Beschreibung / Bewertungsgrundlage", description_hint: "Beschreibe, was du entnommen oder privat genutzt hast und wie du den steuerlichen Wert ermittelt hast." },
-    "noncash_deposit" => { amount_label: "Steuerlicher Einlagewert in Euro", amount_hint: "Trage den steuerlich zulässigen Wert der eingelegten Waren oder des Verbrauchsmaterials ein, nicht automatisch den damaligen Kaufpreis.", description_label: "Beschreibung / Bewertungsgrundlage", description_hint: "Beschreibe, was du in den Betrieb eingelegt hast und wie du den steuerlichen Wert ermittelt hast." }
+    "noncash_deposit" => { amount_label: "Wert bei der Übernahme in Euro", amount_hint: "Trage den steuerlich zulässigen Wert der übernommenen Waren oder des Verbrauchsmaterials ein, nicht automatisch den damaligen Kaufpreis.", description_label: "Beschreibung / Bewertungsgrundlage", description_hint: "Beschreibe, was du in den Betrieb übernommen hast und wie du den steuerlichen Wert ermittelt hast." }
   }.freeze
 
   def bookkeeping_entry_copy(kind)
@@ -209,7 +212,8 @@ module BookkeepingEntriesHelper
     when "income" then "Datum des Zahlungseingangs"
     when "expense" then "Datum des Zahlungsausgangs"
     when "withdrawal", "noncash_withdrawal" then "Datum der Entnahme"
-    when "deposit", "noncash_deposit" then "Datum der Einlage"
+    when "deposit" then "Datum der Einzahlung"
+    when "noncash_deposit" then "Datum der Übernahme"
     else "Datum"
     end
   end

@@ -1,3 +1,4 @@
+<%= render "guide_topics" if @entry.new_record? %>
 <div class="booking-groups" aria-label="Buchungsart auswählen">
   <% BookkeepingEntriesHelper::BOOKING_GROUPS.each do |key, group| %>
     <fieldset class="booking-type-group">
@@ -12,9 +13,16 @@
           </label>
         <% end %>
         <% if key == "business" %>
+          <% if @entry.new_record? %>
+            <%= render "cash_link" %>
+            <%= link_to providers_platform_payments_path, class: "booking-type-option booking-type-link" do %>
+              <%= bookkeeping_icon("income") %>
+              <span><strong>Geld über einen Zahlungsdienst erhalten</strong><small>PayPal, Stripe, eBay oder GitHub Sponsors. Gebühren und Versand gleich mit erfassen.</small></span>
+            <% end %>
+          <% end %>
           <%= link_to new_business_asset_path, class: "booking-type-option booking-type-link" do %>
             <%= bookkeeping_icon("noncash") %>
-            <span><strong>Anlagegut erfassen</strong><small>Ein Anlagegut ist ein Gegenstand, den du dauerhaft für deine betriebliche Arbeit verwendest, zum Beispiel ein Computer, Bürostuhl oder eine Maschine. Eine zusätzliche private Nutzung ist möglich und muss bei der steuerlichen Behandlung berücksichtigt werden. Verbrauchsmaterial wie Papier und Stifte erfasst du als Betriebsausgabe. Im Formular wählst du, ob du den Gegenstand betrieblich gekauft oder aus deinem Privatvermögen übernommen hast.</small></span>
+            <span><strong>Anlagegut erfassen</strong><small>Ein Gerät, das du länger für deinen Betrieb nutzt, etwa ein Laptop oder ein Smartphone.</small></span>
           <% end %>
         <% end %>
       </div>

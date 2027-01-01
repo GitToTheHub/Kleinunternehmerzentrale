@@ -1,0 +1,5 @@
+balance_transaction_id,created,available_on,currency,reporting_category,gross,fee,net,charge_id,payment_intent_id,description,customer_email
+txn_sample1,2025-12-31 22:30:00,2026-01-07,eur,charge,9.30,-0.70,8.60,ch_dummy,pi_dummy,"Warenverkauf, vertraulich",tester@example.invalid
+txn_sample2,2026-01-01,2026-01-01,eur,fee,-0.10,0,-0.10,,,Radar: Standard,
+txn_sample3,2026-01-08,2026-01-08,eur,payout,-8.50,0,-8.50,,,Überweisung,
+txn_sample4,2026-01-08,2026-01-08,eur,refund,-2,0,-2,,,Erstattung,

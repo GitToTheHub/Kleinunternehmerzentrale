@@ -8,7 +8,8 @@ class ExpenseSearchTest < ActionDispatch::IntegrationTest
       assert_select "[data-controller='expense-search']:not([hidden])" do |elements|
         categories = JSON.parse(elements.first["data-expense-search-categories-value"])
         assert_equal BookkeepingEntry::SMALL_BUSINESS_CATEGORIES.fetch("expense"), categories.map { |category| category["key"] }
-        assert categories.find { |category| category["key"] == "expense_it" }["terms"].include?("vps")
+        terms = categories.find { |category| category["key"] == "expense_it" }["terms"]
+        %w[vps serverkosten ionos strato hetzner].each { |term| assert_includes terms, term }
       end
       assert_select "details.expense-search:not([open])"
       assert_select "[data-euer-entry-target='categoryChoice'] + details.expense-search"

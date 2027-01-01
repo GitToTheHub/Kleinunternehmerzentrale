@@ -3,7 +3,7 @@
 <main>
   <section class="hero" aria-labelledby="home-title">
     <div class="hero__content">
-      <p class="eyebrow">Buchhaltung gehört zur Selbstständigkeit.</p>
+      <p class="eyebrow">Deine Buchhaltung selbst führen</p>
       <h1 id="home-title">Einnahmen und Ausgaben.<br><span>Verstehen und festhalten.</span></h1>
       <p class="hero__intro">
         Rechnungen schreiben, Zahlungen erfassen und deine EÜR vorbereiten.
@@ -12,7 +12,7 @@
       </p>
       <div class="invoice-actions">
         <%= link_to button_label("Rechnung erstellen", icon: :add), new_invoice_path, class: "button button--primary" %>
-        <%= link_to button_label("Das kannst du damit erledigen", icon: :info), "#buchhaltung", class: "button button--secondary" %>
+        <%= link_to button_label("Buchhaltung starten", icon: :book), bookkeeping_entries_path, class: "button button--secondary" %>
       </div>
     </div>
     <div class="hero__art" aria-hidden="true">
@@ -81,12 +81,11 @@
       <%= link_to "amtliche Anleitung zur EÜR", "https://www.elster.de/elsterweb/helpGlobal?themaGlobal=help_euer_ufa_77_2025", target: "_blank", rel: "noopener" %>
       beschreibt die Angaben für das Steuerjahr 2025.
     </p>
-    <h3>Selbst führen oder Unterstützung nutzen?</h3>
+    <h3>So prüfst du deine Buchungen selbst</h3>
     <p>
-      Du kannst dich selbst einarbeiten oder Aufgaben mit einer Steuerberaterin oder einem Steuerberater
-      besprechen und übernehmen lassen. Kläre dabei, welche Aufgaben bei dir bleiben und welche Kosten
-      entstehen. Die App ersetzt keine individuelle Steuerberatung; ein eigener Ablauf für die
-      Zusammenarbeit mit einer Steuerkanzlei ist bisher nicht erprobt.
+      Vergleiche regelmäßig deine Buchungen mit den Kontoauszügen und Belegen.
+      Hast du zum Beispiel eine Rechnung schon als bezahlt markiert? Dann findest du die Zahlung
+      bereits in deiner Buchhaltung und musst sie nicht noch einmal eintragen.
     </p>
   </section>
 

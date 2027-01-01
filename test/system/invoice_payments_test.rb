@@ -5,7 +5,7 @@ class InvoicePaymentsSystemTest < ApplicationSystemTestCase
     visit new_bookkeeping_entry_path(kind: "income")
     click_button "Buchungsart ändern" if page.has_button?("Buchungsart ändern", wait: 0)
     choose "bookkeeping_entry_kind_deposit"
-    fill_in "Eingelegter Betrag in Euro", with: "1"
+    fill_in "Eingezahlter Betrag in Euro", with: "1"
     fill_in "Beschreibung", with: "Start"
     click_button "Speichern"
     assert_selector "h2", text: "Deine Übersicht"
@@ -34,6 +34,7 @@ class InvoicePaymentsSystemTest < ApplicationSystemTestCase
     assert page.evaluate_script("window.paymentRequest.aborted")
     click_link "Als bezahlt markieren"
     assert_select "Zahlungsart"
+    assert_link "Stripe und eBay: Welches Datum zählt?", href: hilfe_path(anchor: "zahlungsdienste")
   end
 
   test "Druck wartet auf den Klick und stellt die Leseposition wieder her" do
@@ -90,6 +91,9 @@ class InvoicePaymentsSystemTest < ApplicationSystemTestCase
     click_link "Als bezahlt markieren"
     find_field("Datum des Zahlungseingangs").click
     chosen = Date.current - 1
+    within ".payment-dialog" do
+      find('button[aria-label="Vorheriger Monat"]').click if chosen.month != Date.current.month
+    end
     day = find(".payment-dialog button[data-date='#{chosen.iso8601}']")
     page.driver.browser.action.move_to(day.native).click_and_hold.perform
     assert_field "Datum des Zahlungseingangs", focused: true
@@ -148,6 +152,24 @@ class InvoicePaymentsSystemTest < ApplicationSystemTestCase
     assert_current_path invoice_path(@invoice)
   ensure
     page.current_window.resize_to(1400, 1100)
+  end
+
+  test "Bareinnahme übernimmt den offenen Rechnungsbetrag ohne Trinkgeld" do
+    visit cash_bookkeeping_entries_path
+    select @invoice.invoice_number, from: "Offene Euro-Rechnung"
+    assert_field "Betrag ohne Trinkgeld in Euro", with: "100,00", readonly: true
+    assert_no_field "Wofür hast du das Geld bekommen?"
+    choose "Bleibt in der Betriebskasse"
+    check "Ich habe zusätzlich Trinkgeld bekommen"
+    fill_in "Trinkgeld in Euro", with: "7"
+    within_fieldset "Was machst du mit dem Trinkgeld?" do
+      choose "Vollständig privat übernommen"
+    end
+    click_button "Bargeld speichern"
+    assert_text "Bar erhalten: 107,00 €"
+    assert_equal 100, @invoice.reload.payment_entry.amount
+    assert_selector "#income", text: "Trinkgeld"
+    assert_selector "#withdrawal", text: "7,00 €"
   end
 
   test "cash payment explains the business cash balance and saves a partial private withdrawal on mobile" do

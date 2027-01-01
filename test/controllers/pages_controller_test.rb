@@ -55,6 +55,15 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_select "main", /IP-Adresse/
   end
 
+  test "Infoseiten und Buchungsformular erklären die eigene Buchhaltung ohne Kanzleiverweise" do
+    [ root_path, hilfe_path, spenden_path, vorteile_path, nutzung_path, gruendungskosten_path,
+      gewerbeanmeldung_path, new_bookkeeping_entry_path(kind: "expense") ].each do |path|
+      get path
+      assert_response :success
+      assert_no_match(/Steuerberat|Steuerkanzlei|Steuer- oder Rechtsberatung/i, response.body, path)
+    end
+  end
+
   test "Startseite wird angezeigt" do
     get root_url
     assert_response :success
@@ -69,7 +78,7 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_select "h2", "Zahlungen erfassen, Belege getrennt aufbewahren"
     assert_select "main", /Belege kannst du derzeit nicht hochladen, auslesen oder als Belegdatei buchen und archivieren/
     assert_select "main", /Eine direkte Übermittlung gibt es nicht/
-    assert_select "main", /Die App ersetzt keine individuelle Steuerberatung/
+    assert_select "h3", "So prüfst du deine Buchungen selbst"
     assert_select "a[href=?]", e_invoice_viewer_path
     assert_select "a[href=?]", hilfe_path(anchor: "buchhaltung-im-alltag")
     assert_select "h2", "Was ist ein Einzelunternehmen?"

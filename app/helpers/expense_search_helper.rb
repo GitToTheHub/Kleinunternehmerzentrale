@@ -1,13 +1,13 @@
 module ExpenseSearchHelper
   # Suchbegriffe helfen bei der Auswahl; sie ersetzen keine Prüfung des Sachverhalts.
   EXPENSE_SEARCH_TERMS = {
-    "expense_it" => "vps hosting servermiete cloud domain software softwareabo lizenz bildlizenz saas ionos strato adobe github",
-    "expense_phone" => "telefon telefonrechnung mobilfunk mobilfunkvertrag internetanschluss internetvertrag dsl congstar telekom vodafone ionos",
+    "expense_it" => "vps hosting webhosting servermiete serverkosten cloud domain software softwareabo lizenz bildlizenz saas ionos strato hetzner adobe github",
+    "expense_phone" => "telefon telefonrechnung handyvertrag mobilfunk mobilfunkvertrag internetanschluss internetvertrag dsl congstar telekom vodafone ionos",
     "expense_supplies" => "büromaterial bürobedarf papier stifte druckerpapier toner druckerpatrone porto briefmarke fachliteratur",
     "expense_goods" => "handelsware wareneinkauf verkaufsware rohstoffe material weiterverkauf wiederverkauf verarbeiten",
     "expense_services" => "freelancer subunternehmer fremdleistung dienstleister auftragnehmer honorar",
     "expense_training" => "kurs seminar workshop schulung fortbildung weiterbildung fachbuch fachbücher",
-    "expense_advice" => "steuerberater steuerberatung rechtsanwalt anwalt buchführung buchhaltungskosten",
+    "expense_advice" => "vertragsprüfung rechtsanwalt anwalt buchführung buchhaltungskosten",
     "expense_rent" => "büromiete raummiete ladenmiete werkstattmiete studiomiete coworking geschäftsraum",
     "expense_repairs" => "reparatur wartung instandhaltung computerreparatur maschinenwartung",
     "expense_leasing" => "gerätemiete werkzeugmiete maschinenmiete computerleasing",
@@ -25,7 +25,7 @@ module ExpenseSearchHelper
     "expense_meals" => "geschäftsessen kundenessen bewirtung restaurant",
     "expense_gifts" => "kundengeschenk geschenke präsent",
     "expense_home_office" => "arbeitszimmer",
-    "expense_other" => "bankgebühr bankgebühren kontoführung kontoführungsgebühren zahlungsgebühren"
+    "expense_other" => "bankgebühr bankgebühren kontoführung kontoführungsgebühren zahlungsgebühren transaktionsgebühren stripegebühren"
   }.freeze
 
   def expense_search_categories

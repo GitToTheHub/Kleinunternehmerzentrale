@@ -15,8 +15,8 @@ class WorkflowsControllerTest < ActionDispatch::IntegrationTest
       assert_select "select#invoice_invoice_lines_attributes_0_unit_code option:not([value=''])", count: InvoiceLine::UNIT_CODES.size
       get bookkeeping_entries_path
       assert_select "a[href='#{business_assets_path}']"
-      assert_select "h2", text: /Anlageverzeichnis und Abschreibungen/
-      assert_select "h2", text: "Steuerliche Ergänzungen"
+      assert_select "a", text: "Anlageverzeichnis"
+      assert_select "a", text: "Steuerliche Ergänzung erfassen"
       get new_bookkeeping_entry_path
       assert_select "[data-controller='booking-help']", count: 0
       get new_business_asset_path

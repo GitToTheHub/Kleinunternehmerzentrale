@@ -1,6 +1,49 @@
 require "application_system_test_case"
 
 class ExpenseSearchSystemTest < ApplicationSystemTestCase
+  test "Stripe guidance follows the booking context without choosing an expense" do
+    page.current_window.resize_to(390, 844)
+    visit new_bookkeeping_entry_path(kind: "income")
+    guidance = hilfe_path(anchor: "zahlungsdienste")
+    popup = window_opened_by { find_link(href: guidance).click }
+    within_window popup do
+      assert_selector "#zahlungsdienste", text: "am 7. Januar verfügbar"
+      within "#zahlungsdienste" do
+        assert_text "„Erfolgreich“ ist mehr als eine Reservierung"
+        assert_text "9,30 € Einnahme"
+        assert_text "0,70 € Ausgabe"
+        assert_text "8,60 € verbleiben"
+        assert_text "0,10 € für Radar"
+        assert_text "nicht zusätzlich die Summe"
+        assert_selector "#ebay", text: "Auszahlung einbehalten"
+        assert_text "Transaktionsdetails ansehen"
+        assert_text "45,00 € Einnahme"
+        assert_text "5,00 € Ausgabe"
+        assert_text "40,00 € Bestelleinnahmen"
+        assert_link "eBay-Transaktionsbericht"
+      end
+      click_link "Stripe: Belege, freiwillige Unterstützung und Buchungsbeispiel"
+      assert_selector "#stripe", text: "28,60 € Auszahlung"
+      assert_text "Einzeltransaktionen"
+      assert_no_horizontal_overflow
+    end
+    popup.close
+
+    click_button "Buchungsart ändern"
+    choose "bookkeeping_entry_kind_expense"
+    assert_no_link href: guidance
+    find(".expense-search summary").click
+    fill_in "Was möchtest du buchen?", with: "Stripe-Gebühren"
+    result = find(".expense-search-result", text: "Zahlungsgebühren")
+    assert_field "bookkeeping_entry_category", with: "", disabled: true, visible: :all
+    result.click
+    assert_field "bookkeeping_entry_category", with: "expense_other", visible: :all
+    assert_link href: hilfe_path(anchor: "stripe")
+    assert_no_horizontal_overflow
+  ensure
+    page.current_window.resize_to(1400, 1100)
+  end
+
   test "search suggests categories and keeps the draft intact until explicit selection" do
     visit new_bookkeeping_entry_path(kind: "expense")
     assert_no_field "Was möchtest du buchen?"

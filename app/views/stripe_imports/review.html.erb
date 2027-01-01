@@ -1,0 +1,35 @@
+<% content_for :title, "Stripe: Zahlungen zuordnen" %>
+<main class="stripe-import">
+  <h1><%= platform_icon("stripe") %> Stripe: Zahlungen zuordnen</h1>
+  <p>Noch nichts gebucht. Die App schlägt das Datum der jeweiligen Saldenbewegung vor. An der Transaktions-ID erkennt sie bereits übernommene Vorgänge.</p>
+  <% if @one_time %>
+    <p>Einmaliger Abruf: Dein Schlüssel wurde nicht gespeichert. Für neue Daten starte den <%= link_to "Stripe-Abruf", new_platform_payment_path(provider: "stripe", mode: "direct") %> erneut.</p>
+  <% end %>
+  <% if @import.errors.any? %>
+    <div role="alert" class="flash-message flash-message--alert"><%= @import.errors.full_messages.to_sentence %></div>
+  <% end %>
+  <% skipped, eligible = @import.rows.partition { |row| row["note"] } %>
+  <% if skipped.any? %>
+    <details class="booking-guidance" <%= "open" if skipped.size <= 3 || eligible.empty? %>>
+      <summary>Nicht übernommen (<%= skipped.size %>) – Gründe prüfen</summary>
+      <ul>
+        <% skipped.each do |row| %>
+          <li>Vorgang <%= row["number"] %>: <%= row["note"] %> <%= row["id"] %></li>
+        <% end %>
+      </ul>
+    </details>
+  <% end %>
+  <% if eligible.any? %>
+    <p>Überspringe Teilzahlungen, unklare Vorgänge und bereits erfasste Einnahmen.</p>
+    <%= form_with url: preview_stripe_imports_path, data: { turbo: false } do %>
+      <%= hidden_field_tag :token, @token %>
+      <% eligible.each do |row| %>
+        <%= render "row", row: row, choice: @import.choices.fetch(row["id"], {}) %>
+      <% end %>
+      <%= button_tag button_label("Buchungen prüfen", icon: :preview), class: "button button--primary" %>
+    <% end %>
+  <% else %>
+    <p>Keine neuen, unterstützten Vorgänge in diesem Bericht.</p>
+  <% end %>
+  <p><%= link_to "Zurück zu Stripe-Zahlungen", new_platform_payment_path(provider: "stripe") %></p>
+</main>

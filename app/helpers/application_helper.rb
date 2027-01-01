@@ -1,5 +1,18 @@
 module ApplicationHelper
+  def inline_payment?
+    turbo_frame_request_id == "payment-form"
+  end
+
+  def payment_container(**options, &block)
+    return tag.main(**options, &block) unless inline_payment?
+
+    turbo_frame_tag "payment-form" do
+      tag.div(**options, &block)
+    end
+  end
+
   BUTTON_ICON_PATHS = {
+    payment_card: "M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM2 9h20M6 15h4M14 15h2",
     add: "M12 5v14M5 12h14",
     edit: "m16 3 5 5-12 12-6 1 1-6ZM14 5l5 5",
     back: "M20 12H4m7-7-7 7 7 7",

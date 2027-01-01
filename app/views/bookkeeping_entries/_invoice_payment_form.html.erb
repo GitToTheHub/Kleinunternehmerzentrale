@@ -13,6 +13,7 @@
     <div class="field">
       <%= form.label :paid_on, "Datum des Zahlungseingangs" %>
       <%= render "shared/date_picker", form: form, attribute: :paid_on, required: true %>
+      <small><%= render "bookkeeping_entries/payment_timing_link" %></small>
     </div>
     <%= render "payment_account", form: form %>
     <% if invoice.foreign_currency? %>

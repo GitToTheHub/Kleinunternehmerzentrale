@@ -49,10 +49,29 @@
 
   <section aria-labelledby="importe">
     <h2 id="importe">Übernahme bisheriger Buchhaltung</h2>
-    <p>Wenn du eine CSV-Datei oder eine sevdesk-EÜR hochlädst, liest der Server die Datei für die Vorschau.
+    <p>Wenn du eine CSV-Datei mit EÜR-Summen oder eine sevdesk-EÜR hochlädst, liest der Server die Datei für die Vorschau.
       Bei Bestätigung speichern wir die ermittelten Werte und Angaben zur Übernahme in deinem Bereich.
       Die hochgeladene Datei wird nicht als Beleg archiviert. Für die Verarbeitung und Löschung gelten
       dieselben Angaben wie für die Buchhaltung.</p>
+    <h3>Direkter Abruf bei Stripe</h3>
+    <p>Nur wenn du den Abruf startest, fragt der Server die Saldenbewegungen des gewählten Zeitraums
+      über deine Stripe-Freigabe oder deinen eingeschränkten Schlüssel ab. Die App verwendet für die Vorschau
+      Beträge, Währung, Zeitangaben, Vorgangsarten, Verfügbarkeitsstatus und Stripe-IDs.
+      Sie prüft die Beschreibung auf Hinweise zum Zahlungsgrund, speichert aber weder den Originaltext noch die vollständige Antwort. Erst nach Bestätigung entstehen Buchungen.</p>
+    <p>Bei einer gespeicherten Verbindung fragt die App beim Neuladen der Zuordnung denselben Zeitraum erneut bei Stripe ab.
+      Bei der Einrichtung oder einem einmaligen Abruf hält der Server die Vorschau verschlüsselt für bis zu 30 Minuten bereit.
+      Sie ist nur in deiner aktuellen Sitzung abrufbar.</p>
+    <p>Wenn du „Mit Stripe verbinden“ wählst, bestätigst du den Zugriff bei Stripe. Die App
+      speichert die Stripe-Konto-ID und die von Stripe erteilten Zugangsdaten verschlüsselt in deinem
+      bestätigten Konto und erneuert sie bei Bedarf beim Abruf. Einen selbst eingegebenen Schlüssel
+      speichern wir nur auf Wunsch. Zugangsdaten sind nie Teil des Datenexports.</p>
+    <p>„Verbindung trennen“ und das Löschen deines Bereichs entfernen den Zugang aus der App.
+      Bei Stripe selbst kannst du die App deinstallieren oder deinen Schlüssel widerrufen.</p>
+    <h3>Stripe-Saldenbericht</h3>
+    <p>Dein Browser liest die Stripe-CSV lokal. Erst mit „Zahlungen zuordnen“ sendest du Beträge,
+      Währung, Zeitangaben, Vorgangsarten, erkannte Zuordnungshinweise und Stripe-IDs zur Prüfung an den Server. Die Datei selbst, Beschreibungen,
+      Kundenname und E-Mail-Spalten werden nicht übertragen. Nach deiner Bestätigung speichern wir
+      die ausgewählten Buchungen mit der Stripe-Transaktions-ID, um wiederholte Importe zu erkennen.</p>
   </section>
 
   <section aria-labelledby="e-rechnungsviewer">

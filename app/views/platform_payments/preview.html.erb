@@ -1,0 +1,30 @@
+<% content_for :title, "#{@payment.name}: Buchungen prüfen" %>
+<main>
+  <h1><%= platform_icon(@payment.provider) %> <%= @payment.name %>: Buchungen prüfen</h1>
+  <p>Belegnummer: <strong><%= @payment.reference %></strong> · Geschäftskonto</p>
+  <% @payment.entries.group_by(&:effective_year).sort.each do |year, entries| %>
+    <section class="bookkeeping-overview">
+      <h2>Buchungen für <%= year %></h2>
+      <% unless EuerFields.supported?(year) && EuerTaxRules.checked?(year) %>
+        <p>Die EÜR-Zuordnung für <%= year %> ist vorläufig.</p>
+      <% end %>
+      <dl class="bookkeeping-totals">
+        <% entries.each do |entry| %>
+          <div>
+            <dt><%= entry.paid_on.strftime("%d.%m.%Y") %> · <%= BookkeepingEntry::KINDS.fetch(entry.kind) %><br><%= entry.description %><br><small><%= EuerFields.selection_label(entry.category) %></small></dt>
+            <dd><%= euro(entry.amount) %></dd>
+          </div>
+        <% end %>
+      </dl>
+    </section>
+  <% end %>
+  <p><strong>Nach Abzügen: <%= euro(@payment.balance) %></strong></p>
+  <p>Vergleiche den Rest mit der Abrechnung. Die spätere Überweisung auf dein Geschäftskonto buchst du nicht erneut. Überweist du das Guthaben später auf dein Privatkonto, erfasse dann nur die tatsächliche Privatentnahme.</p>
+  <%= form_with url: platform_payments_path, data: { turbo: false } do %>
+    <%= hidden_field_tag :token, @token %>
+    <div class="invoice-actions">
+      <%= button_tag button_label("Buchungen speichern", icon: :save), class: "button button--primary" %>
+      <%= button_tag button_label("Angaben ändern", icon: :edit), name: "edit", value: "1", class: "button button--secondary" %>
+    </div>
+  <% end %>
+</main>

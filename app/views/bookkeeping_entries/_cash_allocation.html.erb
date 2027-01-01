@@ -1,0 +1,21 @@
+<% entry = form.object %>
+<% reversal = entry.reversal? %>
+<fieldset class="booking-type-group cash-payment-choices">
+  <legend><%= local_assigns.fetch(:question, reversal ? "Woher stammt das Bargeld für die Rückzahlung?" : "Wie möchtest du das Bargeld erfassen?") %></legend>
+  <% unless reversal || local_assigns[:question] %><small>Übernimmst du das Geld erst später privat, erfasst du dann eine eigene Privatentnahme.</small><% end %>
+  <% choices = reversal ? [["Aus der Betriebskasse", "business"], ["Vollständig privat bezahlt", "private"], ["Teilweise privat bezahlt", "split"]] : [["Bleibt in der Betriebskasse", "business"], ["Vollständig privat übernommen", "private"], ["Teilweise privat übernommen", "split"]] %>
+  <div class="booking-actions">
+    <% choices.each do |title, value| %>
+      <label class="booking-type-option">
+        <%= form.radio_button :cash_usage, value, required: entry.payment_account == "cash", disabled: entry.payment_account != "cash", data: { cash_payment_target: "usage" } %>
+        <span><strong><%= title %></strong></span>
+      </label>
+    <% end %>
+  </div>
+</fieldset>
+<div class="field" data-cash-payment-target="split" <%= "hidden" unless entry.cash_usage == "split" %>>
+  <%= form.label :cash_private_amount, reversal ? "Privat bezahlter Betrag in Euro" : "Privat übernommener Betrag in Euro" %>
+  <% raw = entry.cash_private_amount_before_type_cast %>
+  <%= form.text_field :cash_private_amount, value: raw.is_a?(String) ? raw : (number_with_precision(entry.cash_private_amount, precision: 2, separator: ",", delimiter: ".") if entry.cash_private_amount), inputmode: "decimal", required: entry.payment_account == "cash" && entry.cash_usage == "split", disabled: entry.payment_account != "cash" || entry.cash_usage != "split", data: { cash_payment_target: "amount" } %>
+  <small>Gib nur den privaten Anteil an. Der Rest gehört zur Betriebskasse.</small>
+</div>

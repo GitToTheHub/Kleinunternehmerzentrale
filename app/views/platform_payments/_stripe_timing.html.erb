@@ -1,0 +1,26 @@
+<section aria-labelledby="stripe-year">
+  <h2 id="stripe-year">In welches Jahr gehört die Zahlung?</h2>
+  <p>Öffne in Stripe unter „Transaktionen“ die einzelne Zahlung. Schau unter „Neueste Aktivität“ nach, nicht auf das Datum „Geldmittel verfügbar“.</p>
+  <div class="field">
+    <%= form.label :stripe_status, "Was zeigt Stripe an?" %>
+    <%= form.select :stripe_status, [
+      ["Zahlung erfolgreich", "succeeded"],
+      ["Nur autorisiert oder noch in Bearbeitung", "pending"],
+      ["Ich bin unsicher oder das Geld ist gesperrt", "unclear"],
+      ["Ich habe den tatsächlichen Eingang bei Stripe geprüft", "verified"]
+    ], { include_blank: "Bitte wählen" }, required: true, data: { stripe_timing_target: "status", action: "change->stripe-timing#refresh" } %>
+  </div>
+  <div aria-live="polite">
+    <p data-stripe-timing-target="pending" hidden>Eine Reservierung ist noch keine abgeschlossene Zahlung. Warte auf die Bestätigung und prüfe dann den Eingang. Heute musst du dafür noch nichts buchen.</p>
+    <p data-stripe-timing-target="unclear" hidden>Prüfe, ob Stripe das Geld schon für dich erhalten hat oder ob nur die Auszahlung verzögert ist. Frag bei Bedarf mit der Zahlungs-ID nach dem Tag des Eingangs. Wähle danach „Ich habe den tatsächlichen Eingang bei Stripe geprüft“.</p>
+  </div>
+  <fieldset class="booking-type-group" data-stripe-timing-target="date" data-action="input->stripe-timing#refresh change->stripe-timing#refresh" <%= "disabled hidden" unless @payment.ready? %>>
+    <div class="field">
+      <%= form.label :paid_on, "Datum des Zahlungseingangs" %>
+      <%= render "shared/date_picker", form: form, attribute: :paid_on, required: true, described_by: "stripe-date-hint", input_data: { stripe_timing_target: "input" } %>
+      <small id="stripe-date-hint" data-stripe-timing-target="hint"></small>
+    </div>
+    <p class="guided-assignment" role="status" data-stripe-timing-target="year" data-today="<%= Date.current.iso8601 %>" hidden></p>
+  </fieldset>
+  <%= link_to "Warum die spätere Auszahlung nicht entscheidet", hilfe_path(anchor: "zahlungsdienste"), target: "_blank", rel: "noopener" %>
+</section>

@@ -1,0 +1,68 @@
+<% content_for :title, "Geld erhalten" %>
+<% show_providers = local_assigns.fetch(:show_providers, false) %>
+<% show_stripe = local_assigns.fetch(:show_stripe, false) %>
+<% content_for :head do %>
+  <% unless current_workspace %><meta name="turbo-cache-control" content="no-cache"><% end %>
+<% end %>
+<main data-controller="payment-routes" data-turbo-prefetch="false">
+  <h1>Wie hast du das Geld bekommen?</h1>
+  <p><strong>Wann zählt das Geld für die EÜR?</strong> Grundsätzlich dann, wenn du darüber verfügen kannst. Das nennt man „Zufluss“.</p>
+  <div data-payment-routes-target="group" data-action="click->payment-routes#choose" class="booking-actions payment-methods payment-routes">
+    <%= link_to new_bookkeeping_entry_path(kind: "income"), aria: { controls: "payment-entry", expanded: "false" }, class: "booking-type-option booking-type-link" do %>
+      <%= button_icon(:bank) %>
+      <span><strong>Überweisung</strong><small>Wenn dir das Geld auf dem Geschäfts- oder Privatkonto gutgeschrieben wurde und du darüber verfügen kannst.</small></span>
+    <% end %>
+    <%= render "bookkeeping_entries/cash_link", inline: true %>
+    <%= link_to providers_platform_payments_path, class: "booking-type-option booking-type-link", aria: { controls: "payment-providers", expanded: show_providers.to_s },
+      data: { turbo_prefetch: false } do %>
+      <%= button_icon(:payment_card) %>
+      <span>
+        <strong>Zahlungsdienst</strong>
+        <span class="payment-logos" role="img" aria-label="Zum Beispiel: <%= PlatformPayment::PROVIDERS.values.to_sentence %>">
+          <% PlatformPayment::PROVIDERS.each_key do |key| %>
+            <%= platform_icon(key) %>
+          <% end %>
+        </span>
+        <small>Der Anbieter nimmt das Geld für dich entgegen und zahlt es dir später aus.</small>
+      </span>
+    <% end %>
+  </div>
+  <div tabindex="-1" id="payment-providers" <%= "hidden" unless show_providers %>>
+    <h2>Welchen Zahlungsdienst hast du genutzt?</h2>
+    <p>Nimmt ein Dienst das Geld in deinem Namen entgegen, kann schon der Eingang dort zählen. Die spätere Auszahlung auf dein Geschäftskonto ist keine zweite Einnahme.</p>
+    <div data-payment-routes-target="group" data-action="click->payment-routes#choose" class="booking-actions payment-methods">
+      <% PlatformPayment::PROVIDERS.each do |key, name| %>
+        <% stripe = key == "stripe" %>
+        <%= link_to new_platform_payment_path(provider: key), class: "booking-type-option booking-type-link",
+          aria: { label: name, describedby: "#{key}-hint", controls: (stripe ? "stripe-methods" : "payment-entry"), expanded: (stripe && show_stripe).to_s } do %>
+          <%= platform_icon(key) %>
+          <span><strong><%= name %></strong><small id="<%= key %>-hint"><%= platform_timing(key) %></small></span>
+        <% end %>
+      <% end %>
+    </div>
+  </div>
+  <div tabindex="-1" id="stripe-methods" <%= "hidden" unless show_stripe %>>
+    <h2>Wie möchtest du deine Zahlungen erfassen?</h2>
+    <div data-payment-routes-target="group" data-action="click->payment-routes#choose" class="booking-actions payment-methods stripe-methods">
+      <%= link_to new_platform_payment_path(provider: "stripe", mode: "direct"), aria: { controls: "payment-entry", expanded: "false" }, class: "booking-type-option booking-type-link", data: { turbo_prefetch: false } do %>
+        <%= platform_icon("stripe") %>
+        <% if StripeConnection.new(current_workspace).connected? %>
+          <span><strong>Zahlungen abrufen</strong><small>Stripe ist verbunden. Wähle den Zeitraum und prüfe die Zahlungen und Gebühren.</small></span>
+        <% else %>
+          <span><strong>Stripe verbinden</strong><small>Erlaube der App, Zahlungen und Gebühren direkt bei Stripe zu lesen.</small></span>
+        <% end %>
+      <% end %>
+      <%= link_to new_platform_payment_path(provider: "stripe", mode: "csv"), aria: { controls: "payment-entry", expanded: "false" }, class: "booking-type-option booking-type-link" do %>
+        <%= button_icon(:document) %>
+        <span><strong>Bericht einlesen</strong><small>Wähle eine CSV-Datei von Stripe aus. Eine Verbindung ist nicht nötig.</small></span>
+      <% end %>
+      <%= link_to new_platform_payment_path(provider: "stripe", manual: 1), aria: { controls: "payment-entry", expanded: "false" }, class: "booking-type-option booking-type-link" do %>
+        <%= button_icon(:edit) %>
+        <span><strong>Zahlung selbst eintragen</strong><small>Gib eine einzelne Zahlung und ihre Gebühren von Hand ein.</small></span>
+      <% end %>
+    </div>
+  </div>
+  <div id="payment-entry" tabindex="-1" data-payment-routes-target="entry" hidden></div>
+  <p><%= link_to "Zufluss und Abfluss (§ 11 EStG)", "https://www.gesetze-im-internet.de/estg/__11.html" %> · <%= link_to "Beispiele zum Jahreswechsel", hilfe_path(anchor: "zahlungsdienste") %></p>
+  <%= link_to button_label("Zur Buchhaltung", icon: :back), bookkeeping_entries_path, class: "button button--secondary" %>
+</main>

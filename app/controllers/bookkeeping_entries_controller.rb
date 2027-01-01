@@ -24,10 +24,56 @@ class BookkeepingEntriesController < ApplicationController
   def prepare_euer
   end
 
+  def guide
+    # Bereits geteilte Links führen weiterhin zur passenden Frage.
+    @topic = { "ionos" => "hosting", "paypal" => "payments" }.fetch(params[:topic], params[:topic])
+    raise ActiveRecord::RecordNotFound unless BookingGuide::TOPICS.key?(@topic)
+  end
+
+  def cash
+    @tip_only = params[:tip_only] == "1"
+    @entry = BookkeepingEntry.new(kind: "income", payment_account: "cash", paid_on: Date.current)
+    prepare_cash_form
+  end
+
+  def create_cash
+    @tip_only = params[:tip_only] == "1"
+    values = params.require(:bookkeeping_entry).permit(:paid_on, :description, :reference, :amount, :cash_usage, :cash_private_amount, :invoice_id)
+    invoice_id = values.delete(:invoice_id)
+    if invoice_id.present?
+      invoice = workspace!.invoices.find(invoice_id)
+      raise ActiveRecord::RecordNotFound if @tip_only || invoice.foreign_currency?
+      if invoice.payment_entry || !invoice.payment_recordable?
+        return redirect_to cash_bookkeeping_entries_path, alert: "Die Rechnung ist nicht mehr offen. Es wurde nichts gespeichert."
+      end
+
+      values = values.merge(invoice_payment_attributes(invoice).except(:amount))
+    elsif @tip_only
+      values[:description] = [ "Trinkgeld", values[:description].presence ].compact.join(": ")
+    end
+    receipt = CashReceipt.new(workspace!, values, tip: tip_params)
+    @entry, @tip = receipt.payment, receipt.tip
+    if receipt.save
+      redirect_to bookkeeping_entries_path(year: @entry.effective_year, anchor: "income"),
+        notice: "Bar erhalten: #{helpers.euro(receipt.total)}. #{receipt.tip ? 'Das Trinkgeld wurde separat erfasst.' : 'Einnahme gespeichert.'}", status: :see_other
+    else
+      @entry.description = params.dig(:bookkeeping_entry, :description) if @tip_only
+      prepare_cash_form
+      render :cash, status: :unprocessable_entity
+    end
+  end
+
   def new
     @choose_kind = !BookkeepingEntry::KINDS.key?(params[:kind]) && params[:invoice_id].blank?
     kind = BookkeepingEntry::KINDS.key?(params[:kind]) ? params[:kind] : "income"
     @entry = BookkeepingEntry.new(paid_on: Date.current, kind: kind, category: kind == "expense" ? nil : BookkeepingEntry::DEFAULT_CATEGORIES[kind])
+    if kind == "expense"
+      if (example = BookingGuide::EXPENSES[params[:example]])
+        @entry.assign_attributes(category: example.first, description: example.last)
+      end
+      @entry.payment_account = "private" if params[:private_payment] == "1"
+      @entry.payment_service = "paypal" if params[:service] == "paypal"
+    end
     if params[:invoice_id].present?
       invoice = current_workspace&.invoices&.find(params[:invoice_id]) || raise(ActiveRecord::RecordNotFound)
       return redirect_to edit_bookkeeping_entry_path(invoice.payment_entry) if invoice.payment_entry
@@ -43,7 +89,7 @@ class BookkeepingEntriesController < ApplicationController
     @invoice_payment = params[:invoice_payment] == "1"
     attributes = if @invoice_payment
       invoice = workspace!.invoices.find(params.require(:bookkeeping_entry)[:invoice_id])
-      invoice_payment_attributes(invoice).merge(params.require(:bookkeeping_entry).permit(:paid_on, :payment_account, :cash_usage, :cash_private_amount).to_h).tap do |values|
+      invoice_payment_attributes(invoice).merge(params.require(:bookkeeping_entry).permit(:paid_on, :payment_account, :payment_service, :cash_usage, :cash_private_amount).to_h).tap do |values|
         values[:amount] = params[:bookkeeping_entry][:amount] if invoice.foreign_currency?
       end
     else
@@ -81,7 +127,7 @@ class BookkeepingEntriesController < ApplicationController
 
     @entry = @original_entry.refunds.new(@original_entry.refund_attributes.merge(
       paid_on: Date.current, amount: @original_entry.refundable_amount,
-      payment_account: @original_entry.payment_account, description: "Rückzahlung zu: #{@original_entry.description}"))
+      payment_account: @original_entry.payment_account, payment_service: @original_entry.payment_service, description: "Rückzahlung zu: #{@original_entry.description}"))
   end
 
   def create_refund
@@ -116,6 +162,17 @@ class BookkeepingEntriesController < ApplicationController
   end
 
   private
+
+  def tip_params
+    return if @tip_only || params[:include_tip] != "1"
+
+    params.fetch(:tip, {}).permit(:amount, :cash_usage, :cash_private_amount)
+  end
+
+  def prepare_cash_form
+    @payment_invoices = @tip_only ? [] : payment_invoices.reject { |invoice| invoice.payment_entry || invoice.foreign_currency? }
+    @tip ||= BookkeepingEntry.new(kind: "income", payment_account: "cash")
+  end
 
   def load_report
     @year = selected_year
@@ -199,10 +256,10 @@ class BookkeepingEntriesController < ApplicationController
 
   def entry_params
     params.require(:bookkeeping_entry).permit(:paid_on, :kind, :description, :reference, :amount, :category,
-      :deductible_percent, :business_percent, :usage_notes, :payment_account, :reversal, :tax_year, :invoice_id, :cash_usage, :cash_private_amount)
+      :deductible_percent, :business_percent, :usage_notes, :payment_account, :payment_service, :reversal, :tax_year, :invoice_id, :cash_usage, :cash_private_amount)
   end
 
   def refund_params
-    params.require(:bookkeeping_entry).permit(:paid_on, :description, :reference, :amount, :payment_account, :tax_year, :cash_usage, :cash_private_amount)
+    params.require(:bookkeeping_entry).permit(:paid_on, :description, :reference, :amount, :payment_account, :payment_service, :tax_year, :cash_usage, :cash_private_amount)
   end
 end

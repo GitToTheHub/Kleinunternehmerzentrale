@@ -1,0 +1,77 @@
+<% title = @tip_only ? "Nur Trinkgeld erfassen" : "Bargeld erhalten" %>
+<% content_for :title, title %>
+<%= payment_container class: "cash-receipt" do %>
+  <%= content_tag(inline_payment? ? :h2 : :h1, safe_join([bookkeeping_icon("cash"), title], " ")) %>
+  <% cash_navigation = inline_payment? ? { turbo_frame: "payment-form", action: "payment-routes#switchCash" } : {} %>
+  <% if @tip_only %>
+    <p>Trinkgeld für deine eigene selbstständige Arbeit zählt als Einnahme. Trage nur den zusätzlichen Betrag ein, nicht die schon gebuchte Rechnung.</p>
+    <%= link_to "Barzahlung und Trinkgeld zusammen erfassen", cash_bookkeeping_entries_path, data: cash_navigation %>
+  <% else %>
+    <p>Schon als bezahlt gebucht? <%= link_to "Nur Trinkgeld erfassen", cash_bookkeeping_entries_path(tip_only: 1), data: cash_navigation %></p>
+  <% end %>
+  <%= form_with model: @entry, url: cash_bookkeeping_entries_path, data: { controller: "cash-receipt", turbo: false, action: "input->cash-receipt#update" } do |form| %>
+    <%= render "shared/form_feedback", errors: @entry.errors, summary: true, track: true %>
+    <%= hidden_field_tag :tip_only, "1" if @tip_only %>
+    <div class="form-grid">
+      <% if @payment_invoices.any? %>
+        <div class="field field--wide">
+          <%= form.label :invoice_id, "Offene Euro-Rechnung (optional)" %>
+          <%= form.select :invoice_id, @payment_invoices.map { |invoice| [
+            [invoice.invoice_number, invoice.buyer_name, euro(invoice.payment_total)].join(" · "), invoice.id,
+            { data: { amount: invoice.payment_total.to_s("F") } }
+          ] }, { include_blank: "Ohne Rechnung erfassen" }, data: { cash_receipt_target: "invoice", action: "change->cash-receipt#invoiceChanged" } %>
+          <small>Wähle die Rechnung nur, wenn sie vollständig bezahlt wurde.</small>
+        </div>
+      <% end %>
+      <div class="field">
+        <%= form.label :paid_on, "Wann hast du das Geld bekommen?" %>
+        <%= render "shared/date_picker", form: form, attribute: :paid_on, required: true %>
+        <small>Halte Barzahlungen täglich fest. Eine spätere Einzahlung aufs Geschäftskonto ist keine neue Einnahme.</small>
+      </div>
+      <div class="field">
+        <%= form.label :amount, @tip_only ? "Trinkgeld in Euro" : "Betrag ohne Trinkgeld in Euro" %>
+        <%= form.text_field :amount, value: bookkeeping_amount_input(@entry), inputmode: "decimal", required: true, placeholder: "0,00",
+          data: { controller: "price-input", cash_receipt_target: "amount", action: "input->price-input#validate blur->price-input#format" } %>
+      </div>
+      <fieldset class="booking-type-group field--wide form-grid" data-cash-receipt-target="details">
+        <div class="field">
+          <%= form.label :description, @tip_only ? "Wofür? (optional)" : "Wofür hast du das Geld bekommen?" %>
+          <%= form.text_field :description, required: !@tip_only, placeholder: "z. B. WLAN eingerichtet" %>
+        </div>
+        <div class="field">
+          <%= form.label :reference, "Beleg- oder Rechnungsnummer (optional)" %>
+          <%= form.text_field :reference %>
+        </div>
+      </fieldset>
+    </div>
+    <div data-controller="cash-payment" data-action="change->cash-payment#refresh">
+      <%= render "cash_allocation", form: form, question: @tip_only ? "Was machst du mit dem Trinkgeld?" : "Wo bleibt das Geld für deine Arbeit?" %>
+    </div>
+    <p class="form-hint">Betriebskasse heißt: Du behältst das Bargeld für betriebliche Zahlungen. Nimmst du es gleich privat mit, berücksichtigt die App das automatisch. Nur wenn du es später privat nimmst, erfasst du das separat. Die ganze Zahlung bleibt eine Einnahme.</p>
+    <% unless @tip_only %>
+      <% include_tip = params[:include_tip] == "1" %>
+      <label class="checkbox-label">
+        <%= check_box_tag :include_tip, "1", include_tip, data: { cash_receipt_target: "toggle", action: "change->cash-receipt#update" } %>
+        <span>Ich habe zusätzlich Trinkgeld bekommen</span>
+      </label>
+      <fieldset class="booking-type-group" data-cash-receipt-target="tip" <%= "disabled hidden" unless include_tip %>>
+        <%= fields_for :tip, @tip do |extra| %>
+          <div class="field">
+            <%= extra.label :amount, "Trinkgeld in Euro" %>
+            <%= extra.text_field :amount, value: bookkeeping_amount_input(@tip), inputmode: "decimal", required: true, placeholder: "0,00",
+              data: { controller: "price-input", cash_receipt_target: "extra", action: "input->price-input#validate blur->price-input#format" } %>
+            <small>Dein Trinkgeld wird als eigene Einnahme gespeichert. Der Rechnungsbetrag bleibt unverändert.</small>
+          </div>
+          <div data-controller="cash-payment" data-action="change->cash-payment#refresh">
+            <%= render "cash_allocation", form: extra, question: "Was machst du mit dem Trinkgeld?" %>
+          </div>
+        <% end %>
+      </fieldset>
+    <% end %>
+    <p role="status" class="cash-total" data-cash-receipt-target="total" hidden></p>
+    <div class="invoice-actions">
+      <%= form.button button_label("Bargeld speichern", icon: :save), class: "button button--primary" %>
+      <%= link_to button_label("Zur Buchhaltung", icon: :back), bookkeeping_entries_path, class: "button button--secondary" unless inline_payment? %>
+    </div>
+  <% end %>
+<% end %>

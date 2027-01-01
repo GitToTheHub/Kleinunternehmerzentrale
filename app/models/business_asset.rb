@@ -6,7 +6,7 @@ class BusinessAsset < ApplicationRecord
                  "intangible" => "Immaterielles Anlagegut", "building" => "Gebäude / Grundstücksrecht", "land" => "Grund und Boden" }.freeze
   METHODS = { "linear" => "Linear über die Nutzungsdauer", "gwg" => "Sofortabzug als geringwertiges Wirtschaftsgut",
               "manual" => "Jährliche Abschreibung selbst vorgeben", "none" => "Nicht abschreibbar" }.freeze
-  ORIGINS = { "purchase" => "Betrieblich angeschafft", "contribution" => "Aus Privatvermögen eingelegt" }.freeze
+  ORIGINS = { "purchase" => "Betrieblich angeschafft", "contribution" => "Bisher privat genutzt" }.freeze
   DISPOSALS = { "sale" => "Verkauft", "withdrawal" => "Privat entnommen", "scrap" => "Verschrottet / zerstört" }.freeze
 
   belongs_to :workspace

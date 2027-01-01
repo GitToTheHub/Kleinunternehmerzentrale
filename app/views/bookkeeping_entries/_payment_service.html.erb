@@ -1,0 +1,5 @@
+<div class="field payment-service">
+  <%= form.label :payment_service, "Zahlungsdienst oder Plattform (optional)" %>
+  <%= form.select :payment_service, BookkeepingEntry::PAYMENT_SERVICES.invert, include_blank: "Kein Dienst angegeben" %>
+  <small>Die Bankbewegung dazu ist keine weitere Einnahme oder Ausgabe.</small>
+</div>

@@ -1,0 +1,84 @@
+<% content_for :title, "Wie buche ich das? – #{BookingGuide::TOPICS.fetch(@topic)}" %>
+<main data-controller="payment-routes" data-turbo-prefetch="false">
+  <p class="eyebrow">Wie buche ich das? · <%= BookingGuide::TOPICS.fetch(@topic) %></p>
+  <% if @topic == "hosting" %>
+    <h1>Wofür zahlst du?</h1>
+    <p>Schau auf die Leistung in deiner Rechnung, zum Beispiel von IONOS, STRATO oder Hetzner. Nicht der Anbieter entscheidet, sondern wofür du bezahlt hast.</p>
+    <div class="booking-actions" data-payment-routes-target="group" data-action="click->payment-routes#choose">
+      <% %w[hosting server domain internet].each do |key| %>
+        <%= render "expense_choice", example: key, title: BookingGuide::EXPENSES.fetch(key).last %>
+      <% end %>
+    </div>
+    <p>Wenn du eine Rechnung aufteilst, erfasse nur die jeweiligen Teilbeträge, nicht noch einmal den Gesamtbetrag.</p>
+    <p>Du hast einen eigenen Server gekauft, statt ihn zu mieten? <%= link_to "Anlagegut erfassen", new_business_asset_path %></p>
+  <% elsif %w[mobile software].include?(@topic) %>
+    <% if @topic == "mobile" %>
+      <h1>Bezahlst du nur den Tarif?</h1>
+      <p>Steckt im Vertrag auch der Kauf eines Smartphones, prüfe Gerätepreis und Tarif getrennt. Buche den Gerätepreis nicht zusätzlich über die Monatsraten.</p>
+      <p><%= link_to "Zum Smartphone-Kauf", guide_bookkeeping_entries_path(topic: "phone") %></p>
+    <% else %>
+      <h1>Wofür nutzt du das Abo?</h1>
+      <p>Zum Beispiel für einen Code-Editor oder Cloud-Speicher. Bei einem ausländischen Anbieter prüfe vorab, ob du selbst Umsatzsteuer zahlen musst (Reverse Charge). Die App berechnet das nicht automatisch.</p>
+    <% end %>
+    <div class="booking-actions" data-payment-routes-target="group" data-action="click->payment-routes#choose">
+      <%= render "expense_choice", example: @topic, title: "Nur für den Betrieb" %>
+      <%= render "expense_choice", example: @topic, title: "Auch privat", mixed: true %>
+    </div>
+    <p>Auch privat genutzt? Gib den ganzen Rechnungsbetrag ein und begründe, welcher Anteil auf deine Arbeit entfällt. Von welchem Konto du bezahlt hast, wählst du unabhängig davon.</p>
+  <% elsif BookingGuide::DEVICES.key?(@topic) %>
+    <h1>Wie ist das Gerät in deinen Betrieb gekommen?</h1>
+    <p>Nutzt du das Gerät länger für deine Arbeit, kann es ein Anlagegut sein. Dann erfasst du es einmal im Anlageverzeichnis. Dort legst du fest, wie sich die Kosten auf die Jahre verteilen.</p>
+    <div class="booking-actions">
+      <%= link_to new_business_asset_path(device: @topic, origin: "purchase"), class: "booking-type-option booking-type-link" do %>
+        <%= button_icon(:asset) %><span><strong>Für den Betrieb gekauft</strong><small>Auch wenn du mit privatem Geld bezahlt hast. Halte die Kaufrechnung bereit.</small></span>
+      <% end %>
+      <%= link_to new_business_asset_path(device: @topic, origin: "contribution"), class: "booking-type-option booking-type-link" do %>
+        <%= button_icon(:forward) %><span><strong>Vorher privat genutzt</strong><small>Du übernimmst das Gerät jetzt in den Betrieb. Prüfe den Wert bei der Übernahme, nicht nur den alten Kaufpreis.</small></span>
+      <% end %>
+    </div>
+    <p>Bei privater Mitnutzung prüfe zuerst, ob du das Gerät vollständig dem Betrieb zuordnest. Nur diesen Fall bildet das Anlageverzeichnis ab. <%= link_to "Kauf auf Raten oder Kredit", hilfe_path(anchor: "geraete-finanzieren") %></p>
+    <h2>Es geht nicht um den Kauf?</h2>
+    <div class="booking-actions" data-payment-routes-target="group" data-action="click->payment-routes#choose">
+      <% if @topic == "phone" %>
+        <%= link_to button_label("Handyvertrag", icon: :forward), guide_bookkeeping_entries_path(topic: "mobile"), class: "button button--secondary" %>
+      <% else %>
+        <%= render "expense_choice", example: "repair", title: "Computer reparieren lassen" %>
+      <% end %>
+      <%= render "expense_choice", example: "insurance", title: "Separate Geräteversicherung" %>
+    </div>
+  <% elsif @topic == "private" %>
+    <h1>Was hast du mit deinem privaten Geld gemacht?</h1>
+    <div class="booking-actions">
+      <%= link_to new_bookkeeping_entry_path(kind: "expense", private_payment: "1"), class: "booking-type-option booking-type-link" do %>
+        <%= bookkeeping_icon("expense") %><span><strong>Eine betriebliche Rechnung bezahlt</strong><small>Du hast z. B. Hosting privat bezahlt. Erfasse nur die Ausgabe. Die App merkt sich, dass das Geld von dir kam. Das heißt „Privateinlage“.</small></span>
+      <% end %>
+      <%= link_to new_bookkeeping_entry_path(kind: "deposit"), class: "booking-type-option booking-type-link" do %>
+        <%= bookkeeping_icon("deposit") %><span><strong>Geld aufs Geschäftskonto überwiesen</strong><small>Du hast eigenes Geld in den Betrieb gebracht. Das ist eine Privateinlage, keine Einnahme. Dein Gewinn bleibt gleich.</small></span>
+      <% end %>
+    </div>
+    <p>War der Einkauf ganz privat und hast du privat bezahlt? Dann musst du hier nichts eintragen. <%= link_to "Für einen Kunden Geld vorgestreckt?", guide_bookkeeping_entries_path(topic: "advance") %></p>
+  <% elsif @topic == "advance" %>
+    <h1>Wessen Rechnung hast du bezahlt?</h1>
+    <p>Wenn du für jemanden Geld vorstreckst, nennt man das oft eine Auslage. Entscheidend ist, wer den Auftrag erteilt hat und wer die Kosten schuldet.</p>
+    <h2>Meine eigene Rechnung</h2>
+    <p>Du hast das Hosting selbst bestellt und schuldest dem Anbieter das Geld. Erfasse die bezahlte Rechnung als Ausgabe. Berechnest du die Kosten deinem Kunden weiter, erfasst du seine Zahlung als Einnahme. Hast du privat bezahlt, wähle beim Buchen „Privatkonto / privat bezahlt“.</p>
+    <%= link_to button_label("Eigene Ausgabe erfassen", icon: :add), new_bookkeeping_entry_path(kind: "expense"), class: "button button--primary" %>
+    <h2>Die Rechnung meines Kunden</h2>
+    <p>Der Kunde ist Vertragspartner und du hast ausdrücklich in seinem Namen und für seine Rechnung bezahlt? Dann gehören der vorgestreckte Betrag und die Rückzahlung nicht zu deinen eigenen Ausgaben und Einnahmen. Das heißt „durchlaufender Posten“. Halte beide Zahlungen und den Auftrag zusammen fest. Die App hat dafür kein eigenes Verzeichnis.</p>
+    <p>Ist die Zuordnung unklar, prüfe Auftrag und Rechnung vor dem Buchen. <%= link_to "§ 4 Absatz 3 EStG", "https://www.gesetze-im-internet.de/estg/__4.html" %></p>
+  <% elsif @topic == "payments" %>
+    <h1>Wie lief die Zahlung?</h1>
+    <div class="booking-actions">
+      <%= link_to providers_platform_payments_path, class: "booking-type-option booking-type-link" do %>
+        <%= bookkeeping_icon("income") %><span><strong>Geld über eine Plattform erhalten</strong><small>Erfasse die Zahlung und Gebühren zusammen, z. B. bei PayPal oder Stripe.</small></span>
+      <% end %>
+      <%= link_to new_bookkeeping_entry_path(kind: "expense"), class: "booking-type-option booking-type-link" do %>
+        <%= bookkeeping_icon("expense") %><span><strong>Geld ausgegeben</strong><small>Wähle zuerst, was du gekauft hast, und dann den Zahlungsdienst. Die Abbuchung vom Bankkonto zählt nicht noch einmal.</small></span>
+      <% end %>
+    </div>
+    <p>Mit PayPal bezahlt? <%= link_to "Ausgabe mit PayPal als Zahlungsdienst erfassen", new_bookkeeping_entry_path(kind: "expense", service: "paypal") %></p>
+    <p>Nur betriebliches Guthaben auf dein Geschäftskonto ausgezahlt? Nichts erneut buchen. Ging das Geld stattdessen in deinen privaten Bereich, erfasse die <%= link_to "Geldentnahme", new_bookkeeping_entry_path(kind: "withdrawal") %>.</p>
+  <% end %>
+  <div id="payment-entry" tabindex="-1" data-payment-routes-target="entry" hidden></div>
+  <%= link_to button_label("Zur Buchhaltung", icon: :back), bookkeeping_entries_path, class: "button button--secondary" %>
+</main>

@@ -141,6 +141,12 @@ class BookkeepingReport
     end
   end
 
+  # For reconciliation only: actual payment dates, not any differing tax year.
+  def daily_cash_income
+    @daily_cash_income ||= @cash_entries.select { |entry| entry.kind == "income" && entry.payment_account == "cash" }
+      .group_by(&:paid_on).transform_values { |entries| entries.sum(&:signed_amount) }
+  end
+
   def income = profit_breakdown[:income].values.sum
   def expenses = -profit_breakdown[:expenses].values.sum
   def profit_corrections = profit_breakdown[:corrections].values.sum
@@ -236,9 +242,9 @@ class BookkeepingReport
       end
       out << []
       separate_tax = legacy_tax_data?
-      out << ([ "Datum", "Steuerjahr", "Art", "Kategorie", "Beschreibung", "Belegnummer", "Gesamtbetrag EUR" ] + (separate_tax ? [ "Steueranteil EUR" ] : []) + [ "Abziehbar %", "Konto", "Erstattung / Rückzahlung", "Betrieblich %", "Betrieblicher Betrag EUR", "Nutzungsbegründung", "Bargeldverwendung", "Bargeld privat EUR" ])
+      out << ([ "Datum", "Steuerjahr", "Art", "Kategorie", "Beschreibung", "Belegnummer", "Gesamtbetrag EUR" ] + (separate_tax ? [ "Steueranteil EUR" ] : []) + [ "Abziehbar %", "Konto", "Erstattung / Rückzahlung", "Betrieblich %", "Betrieblicher Betrag EUR", "Nutzungsbegründung", "Bargeldverwendung", "Bargeld privat EUR", "Zahlungsdienst", "Stripe-Transaktions-ID" ])
       entries.each do |entry|
-        out << [ entry.paid_on, entry.effective_year, BookkeepingEntry::KINDS.fetch(entry.kind), label(entry.effective_category), safe(entry.description), safe(entry.reference), money(entry.signed_amount), *(separate_tax ? [ money(entry.signed_vat) ] : []), entry.kind == "expense" ? money(entry.deductible_share) : nil, entry.payment_account, entry.reversal? ? "Ja" : "Nein", money(entry.business_percent), money(entry.business_amount), safe(entry.usage_notes), entry.cash_usage, money(entry.cash_private_amount) ]
+        out << [ entry.paid_on, entry.effective_year, BookkeepingEntry::KINDS.fetch(entry.kind), label(entry.effective_category), safe(entry.description), safe(entry.reference), money(entry.signed_amount), *(separate_tax ? [ money(entry.signed_vat) ] : []), entry.kind == "expense" ? money(entry.deductible_share) : nil, entry.payment_account, entry.reversal? ? "Ja" : "Nein", money(entry.business_percent), money(entry.business_amount), safe(entry.usage_notes), entry.cash_usage, money(entry.cash_private_amount), entry.payment_service_name, entry.stripe_transaction_id ]
       end
       out << []
       out << [ "Anlagegut", "Anschaffung / Einlage", "Methode", "Zugang EUR", "Buchwert Jahresbeginn EUR", "AfA EUR", "Sonder-AfA EUR", "Restbuchwert Abgang EUR", "Buchwert Jahresende EUR", "Betriebliche Nutzung % (Dokumentation)", "Nutzungsgrundlage" ]

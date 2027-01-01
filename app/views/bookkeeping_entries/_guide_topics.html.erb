@@ -1,0 +1,6 @@
+<nav class="guide-topics" aria-label="Wie buche ich das?">
+  <strong>Wie buche ich das?</strong>
+  <% BookingGuide::TOPICS.each do |key, title| %>
+    <%= link_to title, guide_bookkeeping_entries_path(topic: key, **local_assigns.fetch(:context, {})) %>
+  <% end %>
+</nav>

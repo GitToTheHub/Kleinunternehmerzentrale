@@ -1,14 +1,25 @@
-<%= render "booking_guidance" if @entry.new_record? %>
+<% guide_category = BookingGuide::EXPENSES.dig(params[:example], 0) %>
+<%= render "booking_guidance" if @choose_kind %>
 <% if @entry.persisted? && @entry.kind == "noncash_withdrawal" %>
   <p class="form-hint">Bestehende Sach-, Nutzungs- und Leistungsentnahmen bleiben unverändert erhalten. Wenn dieser Eintrag die private Nutzung eines Anlageguts betrifft, erfasse denselben Wert nicht zusätzlich beim Anlagegut.</p>
 <% end %>
 <%= form_with model: @entry, data: { local_validation: true, controller: "euer-entry", action: "expense-search:choose->euer-entry#chooseExpenseCategory" } do |form| %>
   <%= render "shared/form_feedback", summary: true, errors: @entry.errors, track: true %>
+  <% if guide_category && @entry.new_record? && @entry.kind == "expense" && @entry.category == guide_category %>
+    <div class="guided-assignment" data-euer-entry-target="assignment">
+      <%= hidden_field_tag :example, params[:example] %>
+      <div>
+        <strong class="booking-category-heading"><%= bookkeeping_icon("expense") %>Ausgabe · <%= bookkeeping_expense_group(@entry.category) %></strong>
+        <small><%= EuerFields.selection_label(@entry.category) %></small>
+      </div>
+      <button type="button" class="action-link" data-action="euer-entry#editAssignment"><%= button_label("Zuordnung ändern", icon: :edit) %></button>
+    </div>
+  <% end %>
   <div class="booking-kind-summary" data-euer-entry-target="kindSummary" <%= "hidden" if @choose_kind %>>
     <p class="booking-category-heading"><span data-euer-entry-target="kindIcon" aria-hidden="true"><%= bookkeeping_icon(@entry.kind) %></span>Buchungsart: <strong data-euer-entry-target="kindLabel"><%= bookkeeping_kind_label(@entry.kind) %></strong></p>
     <button type="button" class="button button--secondary" data-euer-entry-target="kindChange" data-action="euer-entry#editKind" aria-expanded="false" aria-controls="<%= form.field_id(:kind_choices) %>"><%= button_label("Buchungsart ändern", icon: :edit) %></button>
     <% kind_copy = BookkeepingEntriesHelper::BOOKING_ACTIONS.fetch(@entry.kind) %>
-    <div class="booking-kind-description">
+    <div class="booking-kind-description" data-euer-entry-target="kindExplanation">
       <p data-euer-entry-target="kindDescription"><%= kind_copy.fetch(:hint) %></p>
       <p data-euer-entry-target="kindExampleRow" <%= "hidden" if kind_copy[:example].blank? %>><strong>Beispiel:</strong> <span data-euer-entry-target="kindExample"><%= kind_copy[:example] %></span></p>
       <p data-euer-entry-target="kindDetail"><%= kind_copy.fetch(:detail) %></p>
@@ -31,6 +42,9 @@
     <div class="field field--wide" data-euer-entry-target="categoryField">
       <div class="expense-area-field" data-euer-entry-target="expenseGroupField" <%= "hidden" unless @entry.kind == "expense" %>>
         <div class="booking-kind-summary" data-euer-entry-target="areaSummary" hidden><p>Ausgabenbereich: <strong data-euer-entry-target="areaName"></strong></p><button type="button" class="button button--secondary" data-euer-entry-target="areaEdit" data-action="euer-entry#editExpenseGroup" aria-controls="expense-area-cards" aria-expanded="false"><%= button_label("Ausgabenbereich ändern", icon: :edit) %></button></div>
+        <% if @entry.new_record? %>
+          <div data-euer-entry-target="quickTopics" <%= "hidden" if @entry.category.present? %>><%= render "guide_topics", context: { private_payment: ("1" if @entry.payment_account == "private"), service: @entry.payment_service }.compact %></div>
+        <% end %>
         <fieldset tabindex="-1" id="expense-area-cards" data-euer-entry-target="areaCards" class="booking-type-group">
           <legend>Ausgabenbereich auswählen</legend>
           <div class="booking-actions">
@@ -62,7 +76,10 @@
       </div>
       <%= render "expense_search" %>
       <div id="bookkeeping-category-hint">
-        <%= bookkeeping_hint(@entry, kinds: %w[expense], excluded_categories: %w[vat_payment]) do %>Kaufst du Betriebsausstattung? Nutze <%= link_to "Anlagegut erfassen", new_business_asset_path %>. Dort verwaltest du die steuerlich abziehbaren Kosten. Buche den Kaufbetrag hier nicht zusätzlich als Ausgabe, damit er nicht doppelt berücksichtigt wird.<% end %>
+        <%= bookkeeping_hint(@entry, kinds: %w[expense], categories: %w[expense_other], reversal: false) do %>
+          <%= link_to "Stripe: Unterstützung, Gebühren und Auszahlung richtig erfassen", hilfe_path(anchor: "stripe"), target: "_blank", rel: "noopener" %>
+        <% end %>
+        <%= bookkeeping_hint(@entry, kinds: %w[expense], excluded_categories: %w[vat_payment]) do %>Kaufst du Betriebsausstattung? Nutze <%= link_to "Anlagegut erfassen", new_business_asset_path %>. Den Kauf nicht zusätzlich hier eintragen.<% end %>
         <%= bookkeeping_hint(@entry, kinds: %w[noncash_deposit]) do %>Übernimmst du einen privaten Computer, eine Maschine oder andere Betriebsausstattung in deinen Betrieb? Nutze <%= link_to "Anlagegut erfassen", new_business_asset_path %>. Hier erfasst du nur Waren und Verbrauchsmaterial.<% end %>
         <%= bookkeeping_hint(@entry, kinds: %w[noncash_withdrawal], categories: %w[other_withdrawal]) do %>Übernimmst du ein Anlagegut dauerhaft ins Privatvermögen? Erfasse die Entnahme direkt im <%= link_to "Anlageverzeichnis", business_assets_path %>. Die App berücksichtigt sie automatisch; hier nicht zusätzlich buchen.<% end %>
       </div>
@@ -77,19 +94,25 @@
         <% end %>
       </div>
     </div>
-    <div class="field" data-euer-entry-target="dateField" <%= "hidden" if @entry.kind == "expense" && @entry.category.blank? %>><%= form.label :paid_on, bookkeeping_date_label(@entry.kind), data: { euer_entry_target: "dateLabel" } %><%= render "shared/date_picker", form: form, attribute: :paid_on, required: true %></div>
-    <div class="field"><%= form.label :amount, copy.fetch(:amount_label), data: { euer_entry_target: "amountLabel" } %><div class="bookkeeping-amount-input"><%= form.text_field :amount, value: bookkeeping_amount_input(@entry), inputmode: "decimal", required: true, data: { euer_entry_target: "amount", action: "input->euer-entry#updateMixedPreview" } %><span aria-hidden="true">€</span></div><small data-euer-entry-target="amountHint"><%= copy.fetch(:amount_hint) %></small></div>
-    <div class="field"><%= form.label :reference, "Beleg- oder Rechnungsnummer" %><%= form.text_field :reference, data: { euer_entry_target: "reference" } %></div>
+    <div class="field" data-euer-entry-target="dateField" <%= "hidden" if @entry.kind == "expense" && @entry.category.blank? %>>
+      <%= form.label :paid_on, bookkeeping_date_label(@entry.kind), data: { euer_entry_target: "dateLabel" } %>
+      <%= render "shared/date_picker", form: form, attribute: :paid_on, required: true %>
+      <%= bookkeeping_hint(@entry, kinds: %w[income], categories: %w[income_small asset_income], reversal: false) do %>
+        <%= render "bookkeeping_entries/payment_timing_link" %>
+      <% end %>
+    </div>
+    <div class="field"><%= form.label :amount, copy.fetch(:amount_label), data: { euer_entry_target: "amountLabel" } %><div class="bookkeeping-amount-input"><%= form.text_field :amount, value: bookkeeping_amount_input(@entry), inputmode: "decimal", required: true, data: { controller: "price-input", euer_entry_target: "amount", action: "input->price-input#validate blur->price-input#format input->euer-entry#updateMixedPreview" } %><span aria-hidden="true">€</span></div><small data-euer-entry-target="amountHint"><%= copy.fetch(:amount_hint) %></small></div>
+    <div class="field"><%= form.label :reference, "Beleg- oder Rechnungsnummer (optional)" %><%= form.text_field :reference, data: { euer_entry_target: "reference" } %></div>
     <div class="field field--wide"><%= form.label :description, copy.fetch(:description_label), data: { euer_entry_target: "descriptionLabel" } %><%= form.text_area :description, required: true, data: { controller: "textarea-autosize", action: "input->textarea-autosize#resize", euer_entry_target: "description" } %><small data-euer-entry-target="descriptionHint"><%= copy.fetch(:description_hint) %></small></div>
     <div class="field field--wide" data-euer-entry-target="mixedUseField" <%= "hidden" unless @entry.kind == "expense" %>>
-      <% mixed = @entry.business_percent != 100 || params[:mixed] == "1" %>
+      <% mixed = @entry.business_percent != 100 || params[:mixed] == "1" || params[:mixed_usage] == "1" %>
       <label class="checkbox-label"><%= check_box_tag "mixed_usage", "1", mixed, data: { euer_entry_target: "mixedToggle", action: "euer-entry#updateMixedUse" } %><span>Diese Ausgabe ist teilweise privat</span></label>
       <small>Zum Beispiel: dein Mobilfunkvertrag oder Internetanschluss. Bei ausschließlich betrieblichen Kosten lässt du das Kästchen frei.</small>
       <div data-euer-entry-target="mixedPanel" <%= "hidden" unless mixed %>>
         <%= form.label :business_percent, "Wie viel Prozent nutzt du betrieblich?" %>
-        <%= form.text_field :business_percent, value: @entry.business_percent_before_type_cast, inputmode: "decimal", required: true, data: { euer_entry_target: "businessPercent", action: "input->euer-entry#updateMixedPreview" } %>
+        <%= form.text_field :business_percent, value: (@entry.business_percent_before_type_cast unless params[:mixed] == "1" && request.get?), inputmode: "decimal", required: true, data: { euer_entry_target: "businessPercent", action: "input->euer-entry#updateMixedPreview" } %>
         <%= form.label :usage_notes, "Wie hast du den Anteil ermittelt?" %><%= form.text_area :usage_notes, data: { controller: "textarea-autosize", action: "input->textarea-autosize#resize", euer_entry_target: "usageNotes" } %>
-        <small>Notiere Zeitraum und Grundlage. Wenn eine genaue Trennung nur mit unverhältnismäßigem Aufwand möglich ist, dokumentiere eine sachgerecht begründete Schätzung, zum Beispiel anhand deiner beruflichen und privaten Nutzung in einem typischen Zeitraum. Eine technische Verbrauchsauswertung ist dafür nicht zwingend erforderlich. <%= link_to "Nutzungsanteil nachvollziehbar ermitteln", hilfe_path(anchor: "gemischte-telefonkosten"), target: "_blank", rel: "noopener" %></small>
+        <small>Notiere Zeitraum und Grundlage, z. B. berufliche und private Telefonate in drei typischen Monaten. <%= link_to "Nutzungsanteil nachvollziehbar ermitteln", hilfe_path(anchor: "gemischte-telefonkosten"), target: "_blank", rel: "noopener" %></small>
         <p data-euer-entry-target="mixedPreview" role="status" aria-live="polite"></p>
       </div>
     </div>
@@ -99,9 +122,9 @@
       <%= bookkeeping_hint(@entry, kinds: %w[expense], excluded_categories: %w[expense_meals expense_gifts expense_home_office expense_limited]) do %>Leer bedeutet 100 %. Falls die Ausgabe steuerlich nur teilweise abziehbar ist, gib den zulässigen Anteil an.<% end %>
     </details>
     <%= render "payment_account", form: form, euer: true, label: copy.fetch(:account_label) do %>
-      <%= bookkeeping_hint(@entry, kinds: %w[expense], accounts: %w[private], reversal: false) do %>Die App zählt den betrieblichen Anteil dieser Ausgabe automatisch zu deinen Einlagen. Du brauchst dafür keinen zusätzlichen Eintrag als Geldeinlage anzulegen.<% end %>
+      <%= bookkeeping_hint(@entry, kinds: %w[expense], accounts: %w[private], reversal: false) do %><span data-euer-entry-target="privatePayment" role="status">Du hast eigenes Geld für den Betrieb verwendet. Buche nur diese Ausgabe.</span><% end %>
       <%= bookkeeping_hint(@entry, kinds: %w[income], accounts: %w[private], reversal: true) do %>Die Rückzahlung über dein Privatkonto vermindert die zuvor berücksichtigte Einnahme und Geldentnahme.<% end %>
-      <%= bookkeeping_hint(@entry, kinds: %w[expense], accounts: %w[private], reversal: true) do %>Die Erstattung auf dein Privatkonto vermindert die zuvor berücksichtigte Ausgabe und Geldeinlage.<% end %>
+      <%= bookkeeping_hint(@entry, kinds: %w[expense], accounts: %w[private], reversal: true) do %>Die Erstattung auf dein Privatkonto vermindert die Ausgabe und den Betrag, den du selbst bezahlt hast.<% end %>
     <% end %>
     <details class="field" data-euer-entry-target="cashField" <%= "open" if @entry.tax_year.present? %>><summary>Zahlung einem anderen Steuerjahr zuordnen</summary><%= form.label :tax_year, "Abweichendes Steuerjahr (optional)" %><%= form.number_field :tax_year, min: 1900, max: 9999 %><small>Meistens leer lassen: Es zählt das Jahr der Zahlung. Für regelmäßig wiederkehrende Zahlungen rund um den Jahreswechsel kann eine Ausnahme gelten. <%= link_to "Zehn-Tage-Regel einfach erklärt", hilfe_path(anchor: "zehn-tage-regel"), target: "_blank", rel: "noopener" %></small></details>
 

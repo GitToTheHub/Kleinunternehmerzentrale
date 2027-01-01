@@ -1646,6 +1646,7 @@ class InvoiceFormTest < ApplicationSystemTestCase
   end
 
   test "Kalender übernimmt einen einzelnen Leistungstag und löscht das vorige Ende" do
+    reduce_motion
     fill_in "invoice_service_on_display", with: "01.11.2026 – 30.11.2026"
     field = find("#invoice_service_on_display")
     field.click

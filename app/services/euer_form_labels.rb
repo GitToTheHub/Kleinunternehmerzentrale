@@ -2,6 +2,7 @@
 # Keep these separate from the shorter labels used in everyday bookkeeping.
 class EuerFormLabels
   LABELS = {
+    "expense_advice" => "Kosten für Rechts- und Steuerberatung, Buchführung",
     "income_small_details" => "davon nicht steuerbare Umsätze sowie Umsätze nach § 19 Abs. 2 Satz 1 Nr. 1 und 2 sowie Satz 2 UStG",
     "income_agriculture" => "Betriebseinnahmen als Land- und Forstwirt, soweit die Durchschnittssatzbesteuerung nach § 24 UStG angewandt wird",
     "expense_profession_allowance" => "Betriebsausgabenpauschale für bestimmte Berufsgruppen",

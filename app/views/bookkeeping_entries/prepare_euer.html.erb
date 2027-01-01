@@ -5,6 +5,16 @@
   <%= form_with url: prepare_euer_bookkeeping_entries_path, method: :get, class: "bookkeeping-year-filter", data: { controller: "auto-submit", action: "change->auto-submit#submit" } do |form| %>
     <div class="field"><%= form.label :year, "Kalenderjahr" %><%= form.select :year, @available_years, { selected: @year, include_blank: false } %></div>
   <% end %>
+  <section class="bookkeeping-overview">
+    <h2>Dein Ergebnis für <%= @year %></h2>
+    <p>Die Einnahmenüberschussrechnung (EÜR) zeigt, was nach Abzug der betrieblichen Kosten übrig bleibt.</p>
+    <%= render "annual_figures" %>
+    <ol>
+      <li><strong>Zahlungen abgleichen:</strong> Prüfe Kontoauszüge, Zahlungsdienste und Bargeld. Wurde eine Rechnung schon als bezahlt markiert, zählt die Zahlung bereits.</li>
+      <li><strong>Privat und Betrieb prüfen:</strong> Eigenes Geld für den Betrieb heißt „Einlage“. Geld aus dem Betrieb für dich privat heißt „Entnahme“. Privat bezahlte Betriebsausgaben hat die App bereits berücksichtigt.</li>
+      <li><strong>Angaben ergänzen:</strong> Prüfe unten die Betriebsangaben und die Zuordnung zu den Formularzeilen. Du überträgst die Werte selbst in ELSTER.</li>
+    </ol>
+  </section>
   <%= render "euer_statements/preparation_check" %>
   <%= render "euer_statements/expense_policy" %>
   <%= render "tax_preparation" %>

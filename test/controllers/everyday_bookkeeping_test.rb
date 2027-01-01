@@ -21,8 +21,8 @@ class EverydayBookkeepingTest < ActionDispatch::IntegrationTest
     assert_no_difference "Workspace.count" do
       get bookkeeping_entries_path(year: 2025)
       assert_select "h1", "Meine Buchhaltung"
-      assert_select "section#income"
-      assert_select "section#expense"
+      assert_select "section#income", count: 0
+      assert_select "section#expense", count: 0
       assert_select ".bookkeeping-overview dt", "Einnahmen"
       assert_select ".bookkeeping-overview dt", "Abziehbare Ausgaben"
       assert_select ".bookkeeping-overview dt", "Gewinn / Verlust"

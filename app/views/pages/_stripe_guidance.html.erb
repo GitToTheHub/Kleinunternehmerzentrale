@@ -1,0 +1,29 @@
+<section id="stripe" aria-labelledby="stripe-title">
+  <h3 id="stripe-title">Stripe: Reicht der Monatsbericht oder brauche ich jeden Einzelbeleg?</h3>
+  <p><strong>Eine Monatssumme oder die Bankgutschrift allein reicht nicht.</strong> Wenn der Bericht jede Zahlung vollständig belegt, brauchst du dafür nicht eigens einzelne PDFs zu erzeugen. Bewahre vorhandene steuerlich relevante Originalbelege trotzdem auf.</p>
+  <ul>
+    <li>Lade monatlich den <%= link_to "Stripe-Saldenbericht", "https://docs.stripe.com/reports/balance", target: "_blank", rel: "noopener" %> mit Einzeltransaktionen als CSV herunter. Prüfe Datum, Betrag, Währung, Gebühren, Erstattungen und Zahlungs-ID. Fehlt der Zahlungsgrund, ergänze den Nachweis aus der Plattform oder der zugehörigen Rechnung.</li>
+    <li>Sichere Gebührenrechnungen, soweit ausgestellt, und deine Kontoauszüge. Ordne automatische Auszahlungen über den <%= link_to "Stripe-Auszahlungsabgleich", "https://docs.stripe.com/reports/payout-reconciliation", target: "_blank", rel: "noopener" %> den einzelnen Vorgängen zu. Bei manuellen Auszahlungen dokumentierst du die Zuordnung selbst.</li>
+  </ul>
+
+  <h4>Ist freiwillige Unterstützung eine Spende?</h4>
+  <p>Jemand unterstützt über Buy Me a Tokens die Entwicklung deines kostenlosen Tools. Erhältst du das Geld wegen deiner betrieblichen Arbeit, ist es grundsätzlich eine Betriebseinnahme. Die Bezeichnung „Spende“ macht es nicht steuerfrei. Ein rein privates Geschenk gehört dagegen nicht in die Buchhaltung.</p>
+  <p>Prüfe getrennt, ob du dafür etwas zusagst, etwa eine Lizenz oder persönlichen Support. Das kann für die Umsatzsteuer einen Unterschied machen. Ohne Leistungsaustausch prüfst du bei der EÜR auch die Angabe als nicht steuerbarer Umsatz im „Davon“-Feld. Das ist keine zweite Einnahme.</p>
+
+  <h4>Wie buche ich eine Auszahlung von 28,60 €?</h4>
+  <p>Unter <%= link_to "Stripe-Zahlungen erfassen", new_platform_payment_path(provider: "stripe") %> kannst du den Saldenbericht einlesen oder eine Zahlung selbst eintragen. Prüfe jede Zahlung und die getrennten Gebühren. Nutze den folgenden Weg über Einzelbuchungen nur, wenn du diese Beträge nicht schon übernommen hast.</p>
+  <p>Beispiel: Du erhältst zwei Unterstützungen auf dein betriebliches Stripe-Konto. Stripe behält eine Gebühr ein und überweist den Rest auf dein Geschäftskonto.</p>
+  <ol>
+    <li><strong>10,00 € und 20,00 €:</strong> Erfasse beide Zahlungen einzeln als „Einnahme“ → „<%= bookkeeping_category_label("income_small") %>“ vor Gebühren. Wähle „Geschäftskonto“. Trage die jeweilige Zahlungs-ID als Belegnummer und zum Beispiel „Unterstützung für mein Softwareprojekt“ als Beschreibung ein.</li>
+    <li><strong>1,40 € Gebühr:</strong> Erfasse die einbehaltene Gebühr als „Ausgabe“. Suche nach „Stripe“ und prüfe den Vorschlag „<%= EuerFields.selection_label("expense_other") %>“. Buche bereits erfasste Gebühren nicht nochmals anhand der Monatsrechnung. Bei einem ausländischen Anbieter prüfe anhand der Rechnung, ob du selbst Umsatzsteuer schuldest (Reverse Charge).</li>
+    <li><strong>28,60 € Auszahlung:</strong> Gleiche die Überweisung mit dem Kontoauszug ab. Das Geld wechselt nur zwischen zwei betrieblichen Konten. Buche dafür weder eine weitere Einnahme noch eine Entnahme.</li>
+  </ol>
+  <p><%= link_to "Zahlung und Freigabe in verschiedenen Jahren: Welches Datum zählt?", hilfe_path(anchor: "zahlungsdienste") %></p>
+  <p class="invoice-hint__sources">
+    <%= link_to "Aufzeichnungen (§ 146 AO)", "https://www.gesetze-im-internet.de/ao_1977/__146.html" %> ·
+    <%= link_to "Aufbewahrung (§ 147 AO)", "https://www.gesetze-im-internet.de/ao_1977/__147.html" %> ·
+    <%= link_to "Zufluss (§ 11 EStG)", "https://www.gesetze-im-internet.de/estg/__11.html" %> ·
+    <%= link_to "Leistung gegen Entgelt (§ 1 UStG)", "https://www.gesetze-im-internet.de/ustg_1980/__1.html" %> ·
+    <%= link_to "ELSTER: Anlage EÜR 2025", "https://www.elster.de/elsterweb/helpGlobal?themaGlobal=help_euer_ufa_77_2025" %>
+  </p>
+</section>

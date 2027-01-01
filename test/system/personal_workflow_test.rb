@@ -17,7 +17,7 @@ class PersonalWorkflowTest < ApplicationSystemTestCase
       assert_text "12,00"
     end
     assert_selector "#deposit"
-    assert_selector "#withdrawal"
+    assert_no_selector "#withdrawal"
     page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: 390, height: 844, deviceScaleFactor: 1, mobile: true)
     page.driver.browser.execute_cdp("Emulation.setEmulatedMedia", features: [ { name: "prefers-color-scheme", value: "dark" } ])
     within ".bookkeeping-overview" do

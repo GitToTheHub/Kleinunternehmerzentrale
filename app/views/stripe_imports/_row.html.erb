@@ -1,0 +1,92 @@
+<% payment = row["kind"] == "payment" %>
+<% created = Date.iso8601(row["created"]) %>
+<% available = Date.iso8601(row["available"]) if row["available"] %>
+<% cross_year = available && created.year != available.year %>
+<% amount = row["amount"].to_d %>
+<% fee = row["fee"].to_d %>
+<fieldset class="invoice-panel stripe-row" data-controller="stripe-row">
+  <legend><%= row["number"] %>. <%= payment ? "Zahlung" : (row["radar"] ? "Radar-Gebühr" : "Stripe-Gebühr") %> <%= euro(amount) %></legend>
+  <% if row["radar"] %>
+    <p>Stripe Radar prüft Zahlungen auf Betrugsrisiken. Für diese Prüfung berechnet Stripe eine eigene Gebühr.</p>
+  <% end %>
+  <div class="stripe-meta">
+    <span>Erstellt: <%= created.strftime("%d.%m.%Y") %></span>
+    <% if available && !payment %><span>· Verfügbar: <%= available.strftime("%d.%m.%Y") %></span><% end %>
+    <span>· Stripe-Transaktions-ID (Saldo): <code><%= row["id"] %></code></span>
+  </div>
+  <% if payment %>
+    <% if row["balance_status"] == "available" %>
+      <p>Das Guthaben aus dieser Zahlung hat bei Stripe den Status <strong>„Verfügbar“</strong>.
+        Stripe kann es seit dem <%= available.strftime("%d.%m.%Y") %> auf dein Bankkonto auszahlen.</p>
+    <% elsif row["balance_status"] == "pending" %>
+      <p>Das Guthaben aus dieser Zahlung hat bei Stripe den Status <strong>„Ausstehend“</strong>.
+        Stripe gibt es voraussichtlich am <%= available.strftime("%d.%m.%Y") %> zur Auszahlung frei.</p>
+    <% elsif available %>
+      <p>Laut Stripe-Bericht ist das Geld ab dem <%= available.strftime("%d.%m.%Y") %> zur Auszahlung vorgesehen.</p>
+    <% end %>
+  <% end %>
+  <% if fee.positive? %>
+    <p>Für die Zahlungsabwicklung hat Stripe von <%= euro(amount) %> direkt <strong><%= euro(fee) %> Gebühr</strong> abgezogen.
+      Aus dieser Zahlung bleiben <strong><%= euro(amount - fee) %></strong> übrig.</p>
+    <p>Bei der Übernahme erfasst die App <%= euro(amount) %> als Einnahme und <%= euro(fee) %> als Ausgabe.</p>
+  <% end %>
+  <p class="stripe-recognition" data-stripe-row-target="recognition">
+    <%= button_icon(:check) %>
+    <strong><%= payment ? "Als Betriebseinnahme erkannt." : "Als Betriebsausgabe erkannt." %></strong>
+  </p>
+  <%= fields_for "choices[#{row['id']}]" do |fields| %>
+    <% if payment %>
+      <% invoices = @import.matching_invoices(row) %>
+      <% purposes = StripeImport::PURPOSES.merge("other" => "Keine Rechnung verknüpfen") %>
+      <% options = invoices.map { |invoice| ["Rechnung #{invoice.invoice_number} · #{invoice.buyer_name}", "invoice:#{invoice.id}"] } + purposes.invert.to_a + [["Überspringen", "skip"]] %>
+      <% selected = choice.fetch("purpose") { @import.suggested_purpose(row) } %>
+      <div class="field">
+        <% if invoices.one? %>
+          <p>Der Betrag passt zu Rechnung <strong><%= invoices.first.invoice_number %></strong> von <%= invoices.first.buyer_name %>. Gehört die Zahlung dazu?</p>
+        <% elsif invoices.many? %>
+          <p>Mehrere offene Rechnungen haben diesen Betrag. Prüfe die Rechnungsnummer.</p>
+        <% elsif row["hint"] == "invoice" %>
+          <p>Die Beschreibung nennt eine Rechnung. Keine offene Euro-Rechnung passt zum Betrag. Prüfe, ob die Zahlung schon erfasst ist.</p>
+        <% elsif row["hint"] == "unclear" %>
+          <p>Die Stripe-Beschreibung ist nicht eindeutig. Prüfe den Zahlungsgrund.</p>
+        <% end %>
+        <%= fields.label :purpose, "Zuordnung" %>
+        <%= fields.select :purpose, options, { include_blank: "Bitte wählen", selected: selected },
+          required: true, data: { stripe_row_target: "purpose", action: "change->stripe-row#refresh" } %>
+      </div>
+    <% else %>
+      <label class="checkbox-label">
+        <%= fields.check_box :purpose, { checked: choice["purpose"] == "skip", data: { stripe_row_target: "purpose", action: "change->stripe-row#refresh" } }, "skip", "fee" %>
+        <span>Diese Gebühr überspringen</span>
+      </label>
+    <% end %>
+    <fieldset class="booking-type-group" data-stripe-row-target="details">
+      <% if cross_year %>
+        <p class="stripe-year">
+          <strong data-stripe-row-target="year" aria-live="polite">Vorschlag: EÜR <%= created.year %></strong>
+          <% if payment %>
+            Stripe hat diese Zahlung am <%= created.strftime("%d.%m.%Y") %> erfasst.
+            Stripe nimmt Zahlungen in deinem Auftrag entgegen. Deshalb kann die Einnahme schon in dem Jahr zählen,
+            in dem Stripe das Geld für dich erhält – auch wenn du es erst später auf dein Bankkonto auszahlen lassen kannst.
+          <% else %>
+            Für die Gebühr zählt der Tag, an dem Stripe sie abgezogen hat, nicht die spätere Freigabe.
+          <% end %>
+        </p>
+      <% end %>
+      <div class="form-grid">
+        <div class="field">
+          <%= fields.label :paid_on, payment ? "Zahlungseingang" : "Tag des Gebührenabzugs" %>
+          <%= fields.date_field :paid_on, value: choice.fetch("paid_on", created.iso8601), required: true, max: Date.current,
+            data: { stripe_row_target: "date", original: created.iso8601, action: "input->stripe-row#updateYear" } %>
+        </div>
+        <% if fee.positive? %>
+          <div class="field">
+            <%= fields.label :fee_on, "Anderes Gebührendatum (optional)" %>
+            <%= fields.date_field :fee_on, value: choice["fee_on"], max: Date.current %>
+            <small>Leer lassen, wenn Stripe die Gebühr am Zahlungstag abgezogen hat.</small>
+          </div>
+        <% end %>
+      </div>
+    </fieldset>
+  <% end %>
+</fieldset>

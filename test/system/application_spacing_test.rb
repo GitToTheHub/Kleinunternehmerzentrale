@@ -16,11 +16,11 @@ class ApplicationSpacingTest < ApplicationSystemTestCase
 
       {
         e_invoice_viewer_path => ".field + p",
-        bookkeeping_entries_path => "section > .button + p",
+        bookkeeping_entries_path => ".ledger-actions + .guide-topics",
         new_bookkeeping_import_path => ".form-grid + p",
         new_business_asset_path => "form > .form-grid + p",
         prepare_euer_bookkeeping_entries_path => ".bookkeeping-tax-preparation > section + p",
-        edit_euer_statement_path => "form + #betriebsangaben"
+        edit_euer_statement_path(year: 2026) => "form + #betriebsangaben"
       }.each do |path, selector|
         visit path
         assert_no_horizontal_overflow

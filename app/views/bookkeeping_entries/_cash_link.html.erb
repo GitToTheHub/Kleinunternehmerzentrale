@@ -1,0 +1,4 @@
+<%= link_to cash_bookkeeping_entries_path, aria: ({ controls: "payment-entry", expanded: "false" } if local_assigns[:inline]), class: "booking-type-option booking-type-link" do %>
+  <%= bookkeeping_icon("cash") %>
+  <span><strong>Bargeld erhalten</strong><small>Für Barzahlungen und Trinkgeld zählt der Tag, an dem du das Geld bekommst.</small></span>
+<% end %>

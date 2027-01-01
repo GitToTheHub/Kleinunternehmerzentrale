@@ -7,7 +7,7 @@
       <input type="search" autocomplete="off" data-list-filter-target="query">
     </label>
     <label class="field"><%= invoices ? "Rechnungsart" : "Buchungsart" %>
-      <select data-list-filter-target="kind"><option value="">Alle Arten</option><%= options_for_select((invoices ? StagedInvoice::BILLING_KINDS : BookkeepingEntry::KINDS).invert) %></select>
+      <select data-list-filter-target="kind"><option value="">Alle Arten</option><%= options_for_select((invoices ? StagedInvoice::BILLING_KINDS : BookkeepingEntry::KINDS.keys.index_with { |kind| bookkeeping_kind_label(kind) }).invert) %></select>
     </label>
     <label class="field"><%= invoices ? "Zahlungsstatus" : "Zahlungsart" %>
       <select data-list-filter-target="status"><option value="">Alle</option><%= options_for_select(invoices ? { "Bezahlt" => "paid", "Offen" => "open", "Storniert und Stornorechnungen" => "cancelled", "Kein Zahlbetrag" => "zero" } : { "Geschäftskonto" => "business", "Privatkonto" => "private", "Bargeld" => "cash" }) %></select>

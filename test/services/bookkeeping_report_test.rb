@@ -11,12 +11,27 @@ class BookkeepingReportTest < ActiveSupport::TestCase
     BookkeepingReport.new(@workspace.bookkeeping_entries, year, assets: @workspace.business_assets, adjustments: @workspace.euer_adjustments)
   end
 
+  test "Erlös und später verrechnete Zahlungsgebühr zählen in ihren jeweiligen Jahren" do
+    entry(paid_on: "2025-12-31", amount: "9,30", reference: "test-zahlung", payment_account: "business")
+    entry(paid_on: "2025-12-31", amount: "0,70", reference: "test-zahlung", payment_account: "business",
+      kind: "expense", category: "expense_other")
+    entry(paid_on: "2026-01-01", amount: "0,10", reference: "test-radar", payment_account: "business",
+      kind: "expense", category: "expense_other")
+
+    assert_equal BigDecimal("9.30"), report(2025).income
+    assert_equal BigDecimal("0.70"), report(2025).expenses
+    assert_equal BigDecimal("8.60"), report(2025).surplus
+    assert_equal 0, report(2026).income
+    assert_equal BigDecimal("-0.10"), report(2026).surplus
+  end
+
   test "cash income stays whole and only the private cash share counts as withdrawal" do
     entry(payment_account: "cash", cash_usage: "business", amount: "100,01")
     entry(payment_account: "cash", cash_usage: "private", amount: "50,02")
     original = entry(payment_account: "cash", cash_usage: "split", cash_private_amount: "33,34", amount: "100,01")
     entry(**original.refund_attributes, original_entry: original, payment_account: "cash", cash_usage: "split", cash_private_amount: "10,01", amount: "25,02")
     assert_equal BigDecimal("225.02"), report.income
+    assert_equal({ Date.new(2026, 10, 12) => BigDecimal("225.02") }, report.daily_cash_income)
     assert_equal BigDecimal("225.02"), report.surplus
     assert_equal BigDecimal("73.35"), report.withdrawals
     assert_equal BigDecimal("73.35"), report.automatic_money_movements("withdrawal").sum { |row| row[:amount] }
@@ -30,6 +45,8 @@ class BookkeepingReportTest < ActiveSupport::TestCase
 
   test "cash withdrawals follow payment year rather than differing income tax year" do
     entry(paid_on: "2027-01-05", tax_year: 2026, payment_account: "cash", cash_usage: "split", cash_private_amount: "33,34")
+    assert_empty report(2026).daily_cash_income
+    assert_equal({ Date.new(2027, 1, 5) => 100 }, report(2027).daily_cash_income)
     assert_equal 100, report(2026).income
     assert_equal 0, report(2026).withdrawals
     assert_equal 0, report(2027).income

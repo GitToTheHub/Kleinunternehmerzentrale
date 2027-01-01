@@ -1,16 +1,20 @@
   <section class="bookkeeping-overview" aria-labelledby="bookkeeping-overview-title">
     <h2 id="bookkeeping-overview-title">Deine Übersicht <%= @year %></h2>
     <% unless EuerFields.supported?(@year) && EuerTaxRules.checked?(@year) %>
-      <p><strong>Vorläufige Übersicht.</strong> Du kannst Zahlungen für <%= @year %> erfassen. Prüfe die Jahreswerte vor der Steuererklärung.</p>
+      <p><small><strong>Vorläufige Übersicht.</strong> Prüfe die Werte vor der Steuererklärung.</small></p>
     <% end %>
-    <dl class="bookkeeping-totals">
-      <div><dt>Einnahmen</dt><dd><%= euro(@report.income) %></dd></div>
-      <div><dt>Abziehbare Ausgaben</dt><dd><%= euro(@report.expenses) %></dd></div>
-      <% if @report.profit_corrections.nonzero? %>
-        <div><dt>Steuerliche Korrekturen</dt><dd><%= euro(@report.profit_corrections) %></dd></div>
-      <% end %>
-      <div class="bookkeeping-result"><dt>Gewinn / Verlust</dt><dd><strong><%= euro(@report.surplus) %></strong></dd></div>
-    </dl>
+    <%= render "annual_figures" %>
+    <% if @report.daily_cash_income.any? %>
+      <details>
+        <summary>Bareinnahmen nach Tag prüfen</summary>
+        <p>Bar erhaltene Beträge inklusive Trinkgeld, abzüglich bar zurückgezahlter Beträge. Es zählt der tatsächliche Zahlungstag. Das ist kein Kassenbestand.</p>
+        <dl class="bookkeeping-totals">
+          <% @report.daily_cash_income.sort.reverse_each do |day, amount| %>
+            <div><dt><%= day.strftime("%d.%m.%Y") %></dt><dd><%= euro(amount) %></dd></div>
+          <% end %>
+        </dl>
+      </details>
+    <% end %>
     <% if @report.allowance.applicable? %><p>Steuerlich wird die Betriebsausgabenpauschale von <%= euro(@report.allowance.amount) %> angesetzt. Die tatsächlich erfassten Ausgaben werden nicht zusätzlich abgezogen. <%= link_to "Ausgabenmethode ändern", edit_euer_expense_policy_path(year: @year) %></p><% end %>
     <% if @report.profit_breakdown.values.any?(&:any?) %>
       <details class="profit-breakdown">
@@ -29,14 +33,14 @@
         <% end %>
         <% if @report.imports.any? %><p>Übernommene Beträge sind in den Kategorien enthalten.</p><% end %>
       </details>
-    <% else %>
-      <p>Für <%= @year %> gibt es bisher keine Beträge, die den Gewinn verändern. Rechnungen zählen erst mit dem Zahlungseingang.</p>
     <% end %>
-    <details><summary>Einlagen und Entnahmen ansehen</summary>
-      <dl class="bookkeeping-totals">
-        <div><dt>Einlagen einschließlich Sacheinlagen</dt><dd><%= euro(@report.deposits) %></dd></div>
-        <div><dt>Entnahmen einschließlich Sach- und Nutzungsentnahmen</dt><dd><%= euro(@report.withdrawals) %></dd></div>
-      </dl>
-      <p>Reine Geldeinlagen und Geldentnahmen verändern den Gewinn nicht. Sach- und Nutzungsentnahmen können zusätzlich als Einnahme berücksichtigt sein.</p>
-    </details>
+    <% if @report.deposits.nonzero? || @report.withdrawals.nonzero? %>
+      <details><summary>Zwischen dir und deinem Betrieb</summary>
+        <dl class="bookkeeping-totals">
+          <div><dt>Von dir in den Betrieb (Einlagen)</dt><dd><%= euro(@report.deposits) %></dd></div>
+          <div><dt>Vom Betrieb zu dir (Entnahmen)</dt><dd><%= euro(@report.withdrawals) %></dd></div>
+        </dl>
+        <p>Wenn du eigenes Geld in den Betrieb überweist oder wieder herausnimmst, bleibt dein Gewinn gleich. Sach- und Nutzungsentnahmen können zusätzlich als Einnahme berücksichtigt sein.</p>
+      </details>
+    <% end %>
   </section>

@@ -1,0 +1,28 @@
+<% content_for :title, "Stripe: Zahlungen erfassen" %>
+<% content_for :head do %>
+  <% unless current_workspace %><meta name="turbo-cache-control" content="no-cache"><% end %>
+<% end %>
+<%= payment_container class: "stripe-import" do %>
+  <% unless inline_payment? %>
+    <h1><%= platform_icon("stripe") %> Stripe: Zahlungen erfassen</h1>
+    <%= link_to button_label("Auswahl ändern", icon: :back), new_platform_payment_path(provider: "stripe"), class: "action-link" %>
+  <% end %>
+  <% if params[:mode] == "csv" %>
+    <%= render "stripe_report" %>
+  <% elsif @connection.connected? %>
+    <section aria-labelledby="stripe-connected">
+      <h2 id="stripe-connected">Stripe ist verbunden</h2>
+      <%= render "stripe_connection", connection: @connection %>
+      <%= button_to button_label("Verbindung trennen", icon: :cancel), disconnect_stripe_imports_path, method: :delete,
+        class: "button button--secondary", form: { class: "invoice-actions", data: { turbo_confirm: "Zugang aus der App entfernen? Deine Buchungen bleiben erhalten." } } %>
+      <% if @connection.oauth? %>
+        <small>Um die Freigabe auch bei Stripe zu widerrufen, entferne die Kleinunternehmerzentrale in deinen installierten Stripe-Apps.</small>
+      <% else %>
+        <small>Den Schlüssel selbst kannst du <%= link_to "bei Stripe widerrufen", "https://dashboard.stripe.com/apikeys", target: "_blank", rel: "noopener" %>.</small>
+      <% end %>
+    </section>
+  <% else %>
+    <%= render "stripe_setup" %>
+  <% end %>
+  <% unless inline_payment? %><p class="form-hint"><strong>Wann zählt die Einnahme?</strong> <%= platform_timing("stripe") %></p><% end %>
+<% end %>

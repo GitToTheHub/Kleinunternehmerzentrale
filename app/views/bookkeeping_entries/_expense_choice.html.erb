@@ -1,0 +1,6 @@
+<% mixed = local_assigns.fetch(:mixed, false) %>
+<% category = BookingGuide::EXPENSES.fetch(example).first %>
+<%= link_to new_bookkeeping_entry_path(kind: "expense", example: example, mixed: ("1" if mixed), private_payment: ("1" if params[:private_payment] == "1"), service: ("paypal" if params[:service] == "paypal")), class: "booking-type-option booking-type-link", aria: { controls: "payment-entry", expanded: "false" } do %>
+  <%= bookkeeping_icon("expense") %>
+  <span><strong><%= title %></strong><small><%= bookkeeping_expense_group(category) %> · <%= EuerFields.selection_label(category) %></small></span>
+<% end %>

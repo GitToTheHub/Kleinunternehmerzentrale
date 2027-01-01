@@ -1,0 +1,29 @@
+<%= form_with url: retrieve_stripe_imports_path, data: { turbo: false }, autocomplete: "off" do |form| %>
+  <% unless connection.connected? %>
+    <div class="field">
+      <%= form.label :stripe_key, "Schlüssel von Stripe einfügen" %>
+      <%= form.password_field :stripe_key, required: true, autocomplete: "off", spellcheck: false, autocapitalize: "none", placeholder: "rk_live_…",
+        pattern: "rk_(live|test)_[a-zA-Z0-9_]{12,240}", title: "Nur ein eingeschränkter Schlüssel mit rk_live_ oder rk_test_ ist geeignet." %>
+      <small>Mit einem Testschlüssel (rk_test_) prüft die App nur die Verbindung. Testzahlungen werden nicht gebucht.</small>
+    </div>
+    <% if connection.can_remember? %>
+      <label class="checkbox-label">
+        <%= check_box_tag :remember, "1" %>
+        <span>Schlüssel verschlüsselt speichern, damit ich ihn beim nächsten Mal nicht erneut eingeben muss</span>
+      </label>
+    <% else %>
+      <p><small>Dieser Abruf speichert den Schlüssel nicht. In einem bestätigten Konto kannst du ihn für spätere Abrufe behalten.</small></p>
+    <% end %>
+  <% end %>
+  <h3>Welche Zahlungen möchtest du sehen?</h3>
+  <div class="form-grid">
+    <% { from: ["Von", Date.current - 29], to: ["Bis einschließlich", Date.current] }.each do |attribute, (label, date)| %>
+      <div class="field">
+        <%= form.label attribute, label %>
+        <%= form.date_field attribute, value: date.iso8601, max: Date.current.iso8601, required: true %>
+      </div>
+    <% end %>
+  </div>
+  <p><small>Die letzten 30 Tage sind voreingestellt. Die App prüft bis zu 200 Vorgänge auf doppelte Stripe-IDs.</small></p>
+  <%= form.button button_label("Zahlungen abrufen", icon: :refresh), type: "submit", class: "button button--primary" %>
+<% end %>

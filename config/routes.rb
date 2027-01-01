@@ -25,8 +25,23 @@ Rails.application.routes.draw do
   patch "start_steps/:key", to: "start_steps#update", as: :start_step
   get "buchhaltung/jahresabschluss", to: "bookkeeping_entries#annual", as: :annual_bookkeeping
   get "buchhaltung/geraete", to: redirect("/anlagegueter/new")
+  resources :platform_payments, path: "buchhaltung/plattform", only: %i[new create] do
+    get "dienstleister", action: :providers, on: :collection, as: :providers
+    post :preview, on: :collection
+  end
+  get "buchhaltung/stripe/freigabe", to: "stripe_oauth#callback", as: :stripe_oauth_callback
+  resources :stripe_imports, path: "buchhaltung/stripe", only: :create do
+    post :retrieve, on: :collection
+    get :retrieve, on: :collection, action: :assignment, as: :assignment
+    delete :disconnect, on: :collection
+    post :review, on: :collection
+    post :preview, on: :collection
+  end
   resources :bookkeeping_entries, path: "buchhaltung", except: :show do
     collection do
+      get "wegweiser", action: :guide, as: :guide
+      get "bar", action: :cash, as: :cash
+      post "bar", action: :create_cash
       get "verlauf", action: :history, as: :history
       get "euer-vorbereiten", action: :prepare_euer, as: :prepare_euer
     end

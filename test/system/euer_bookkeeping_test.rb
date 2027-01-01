@@ -87,7 +87,7 @@ class EuerBookkeepingTest < ApplicationSystemTestCase
     assert_no_text "zusätzlich als Privatentnahme"
     select "Privatkonto", from: "Zahlungsart"
     assert_text "zusätzlich als Privatentnahme"
-    assert_no_text "automatisch zu deinen Einlagen"
+    assert_no_text "eigenes Geld für den Betrieb"
 
     find_button("Buchungsart ändern").evaluate_script("this.scrollIntoView({block: 'center', behavior: 'instant'})")
     click_button "Buchungsart ändern"
@@ -96,7 +96,7 @@ class EuerBookkeepingTest < ApplicationSystemTestCase
     assert_field "Gezahlter Betrag in Euro"
     assert_text "Kaufst du Betriebsausstattung"
     assert_no_text "Verkaufst du Betriebsausstattung"
-    assert_text "automatisch zu deinen Einlagen"
+    assert_text "eigenes Geld für den Betrieb"
     assert_no_text "zusätzlich als Privatentnahme"
     assert_no_text "70 %"
     select_expense("expense_meals")
@@ -109,8 +109,8 @@ class EuerBookkeepingTest < ApplicationSystemTestCase
     click_button "Buchungsart ändern"
     assert_selector "[data-euer-entry-target=kindChoices]:not([hidden])"
     choose "bookkeeping_entry_kind_deposit"
-    assert_field "Eingelegter Betrag in Euro"
-    assert_field "Datum der Einlage"
+    assert_field "Eingezahlter Betrag in Euro"
+    assert_field "Datum der Einzahlung"
     assert_no_text "Kaufst du Betriebsausstattung"
     assert_no_text "Verkaufst du Betriebsausstattung"
     assert_no_text "Nur für Sonderfälle: Umsatzsteuer"
@@ -122,7 +122,7 @@ class EuerBookkeepingTest < ApplicationSystemTestCase
     click_button "Buchungsart ändern"
     assert_selector "[data-euer-entry-target=kindChoices]:not([hidden])"
     choose "bookkeeping_entry_kind_noncash_deposit"
-    assert_field "Steuerlicher Einlagewert in Euro"
+    assert_field "Wert bei der Übernahme in Euro"
     assert_text "Hier erfasst du nur Waren und Verbrauchsmaterial"
     assert_no_text "Du kaufst Stoff"
     assert_no_selector "#bookkeeping_entry_reversal"
@@ -146,9 +146,9 @@ class EuerBookkeepingTest < ApplicationSystemTestCase
     end
     assert_field "business_asset_acquired_on_display", with: Date.current.strftime("%d.%m.%Y")
     fill_in "Bezeichnung des Anlageguts", with: "Testcomputer"
-    select "Aus Privatvermögen eingelegt", from: "Zugang"
+    select "Bisher privat genutzt", from: "Zugang"
     assert_no_selector "#business_asset_paid_on_display"
-    fill_in "Steuerliche Anschaffungskosten / Einlagewert in Euro", with: "1200,00"
+    fill_in "Kaufpreis oder Wert bei Übernahme in Euro", with: "1200,00"
     date("business_asset_acquired_on", "2026-10-12")
     click_button "Anlagegut speichern"
     assert_selector "h1", text: "Dein Anlageverzeichnis"
@@ -165,7 +165,7 @@ class EuerBookkeepingTest < ApplicationSystemTestCase
     click_button "Speichern"
     assert_selector "h2", text: "Deine Übersicht 2026"
     assert_selector "dd strong", text: "100,00 €"
-    find("summary", text: "Einlagen und Entnahmen ansehen").click
+    find("summary", text: "Zwischen dir und deinem Betrieb").click
     assert_selector "dd", text: "1.200,00 €"
     click_link "EÜR für ELSTER vorbereiten"
     assert_text "Zeile 21"
@@ -192,7 +192,7 @@ class EuerBookkeepingTest < ApplicationSystemTestCase
     click_button "Buchungsart ändern" if page.has_button?("Buchungsart ändern", wait: 0)
     choose "bookkeeping_entry_kind_income"
     assert_no_selector "#bookkeeping_entry_deductible_percent"
-    assert_selector "#bookkeeping_entry_category option:checked", text: "Geld von Kunden für Leistungen oder Waren"
+    assert_selector "#bookkeeping_entry_category option:checked", text: "Einnahmen aus Leistungen, Waren oder betrieblicher Unterstützung"
     assert_no_selector "#bookkeeping_entry_category option[disabled]", visible: :all
     assert_no_selector "#bookkeeping_entry_category option[value='expense_meals']", visible: :all
     click_button "Buchungsart ändern" if page.has_button?("Buchungsart ändern", wait: 0)
@@ -208,7 +208,7 @@ class EuerBookkeepingTest < ApplicationSystemTestCase
 
     visit new_business_asset_path
     fill_in "Bezeichnung des Anlageguts", with: "Testmaschine"
-    fill_in "Steuerliche Anschaffungskosten / Einlagewert in Euro", with: "1200,00"
+    fill_in "Kaufpreis oder Wert bei Übernahme in Euro", with: "1200,00"
     date("business_asset_acquired_on", "2026-10-12")
     date("business_asset_paid_on", "2026-10-12")
     select "Jährliche Abschreibung selbst vorgeben", from: "Abschreibung"

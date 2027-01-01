@@ -1,0 +1,19 @@
+<section class="invoice-panel" aria-labelledby="stripe-csv-title">
+  <h2 id="stripe-csv-title">Stripe-Bericht einlesen</h2>
+  <p>Wähle im <%= link_to "Stripe-Saldenbericht", "https://dashboard.stripe.com/reports/balance", target: "_blank", rel: "noopener" %> die Saldoänderungen aus Aktivitäten mit Einzeltransaktionen. Lade sie als CSV in der Zeitzone Berlin herunter.</p>
+  <details>
+    <summary>Welche Spalten brauche ich?</summary>
+    <p>Verwende die englischen Spaltennamen des <%= link_to "Einzelberichts", "https://docs.stripe.com/reports/balance", target: "_blank", rel: "noopener" %>: <code>balance_transaction_id</code>, <code>reporting_category</code>, <code>currency</code>, <code>gross</code>, <code>fee</code>, <code>net</code>, <code>created</code> und <code>available_on</code>. Mit <code>charge_id</code> und <code>payment_intent_id</code> lassen sich frühere Buchungen besser erkennen.</p>
+    <p>Maximal 200 Vorgänge und 5 MB. Bewahre die Originaldatei selbst auf. Der Import unterstützt in Euro abgerechnete Zahlungen und Gebühren. Erstattungen und Sonderfälle prüfst du separat.</p>
+  </details>
+  <%= form_with url: review_stripe_imports_path, data: { controller: "stripe-report", track_unsaved: true, stripe_report_rules_value: StripeReport::DESCRIPTION_RULES, turbo: false } do %>
+    <div class="field">
+      <label for="stripe-report-file">CSV-Datei auswählen</label>
+      <input id="stripe-report-file" type="file" accept=".csv,text/csv" data-stripe-report-target="file" data-action="change->stripe-report#read">
+      <small>Die Datei bleibt im Browser. Erst beim Zuordnen sendest du Beträge, Zeitangaben, Transaktions-IDs, Vorgangsarten und erkannte Zuordnungshinweise an die App. Beschreibungen, Namen und E-Mail-Adressen bleiben lokal.</small>
+    </div>
+    <%= hidden_field_tag :stripe_rows, "", data: { stripe_report_target: "rows" } %>
+    <p role="status" data-stripe-report-target="status"></p>
+    <%= button_tag button_label("Zahlungen zuordnen", icon: :forward), disabled: true, data: { stripe_report_target: "submit" }, class: "button button--primary" %>
+  <% end %>
+</section>

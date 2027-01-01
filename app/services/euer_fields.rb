@@ -44,7 +44,7 @@ class EuerFields
     [ "expense_phone", "Aufwendungen für Telekommunikation (z. B. Telefon, Internet)", "25", "280", 43, 44, :expense ],
     [ "expense_travel", "Übernachtungs- und Reisenebenkosten bei Geschäftsreisen des Steuerpflichtigen", "25", "221", 44, 45, :expense ],
     [ "expense_training", "Fortbildungskosten (ohne Reisekosten)", "25", "281", 45, 46, :expense ],
-    [ "expense_advice", "Kosten für Rechts- und Steuerberatung, Buchführung", "25", "194", 46, 47, :expense ],
+    [ "expense_advice", "Kosten für Buchführung, Rechts- und Steuerfragen", "25", "194", 46, 47, :expense ],
     [ "expense_leasing", "Miete/Leasing für bewegliche Wirtschaftsgüter (ohne Kfz)", "25", "222", 47, 48, :expense ],
     [ "expense_repairs", "Erhaltungsaufwendungen (z. B. Instandhaltung, Wartung, Reparatur; ohne solche für Gebäude und Kfz)", "25", "225", 48, 49, :expense ],
     [ "expense_insurance", "Beiträge, Gebühren, Abgaben und Versicherungen (ohne solche für Gebäude und Kfz)", "25", "223", 49, 50, :expense ],

@@ -1,0 +1,8 @@
+<dl class="bookkeeping-totals annual-figures">
+  <div><dt>Einnahmen</dt><dd><%= euro(@report.income) %></dd></div>
+  <div><dt>Abziehbare Ausgaben</dt><dd><%= euro(@report.expenses) %></dd></div>
+  <% if @report.profit_corrections.nonzero? %>
+    <div><dt>Steuerliche Korrekturen</dt><dd><%= euro(@report.profit_corrections) %></dd></div>
+  <% end %>
+  <div class="bookkeeping-result"><dt>Gewinn / Verlust</dt><dd><strong><%= euro(@report.surplus) %></strong></dd></div>
+</dl>

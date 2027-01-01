@@ -1,0 +1,94 @@
+<% content_for :title, "#{@payment.name}: Zahlung erfassen" %>
+<%= payment_container do %>
+  <% if inline_payment? %>
+    <h2><%= @payment.name %>: Zahlung erfassen</h2>
+  <% else %>
+    <h1><%= platform_icon(@payment.provider) %> <%= @payment.name %>: Zahlung erfassen</h1>
+    <div class="booking-kind-summary">
+      <p><%= platform_timing(@payment.provider) %></p>
+      <% if @payment.stripe? %>
+        <%= link_to button_label("Auswahl ändern", icon: :back), new_platform_payment_path(provider: "stripe"), class: "action-link" %>
+      <% else %>
+        <%= link_to button_label("Dienstleister ändern", icon: :edit), providers_platform_payments_path, class: "button button--secondary" %>
+      <% end %>
+    </div>
+  <% end %>
+  <% if @payment.provider == "ebay" %>
+    <p>Öffne „Zahlungen“ → „Alle Transaktionen“ → „Transaktionsdetails ansehen“. Für den Verkauf eines betrieblichen Geräts nutze stattdessen das <%= link_to "Anlageverzeichnis", business_assets_path %>.</p>
+  <% elsif @payment.provider == "paypal" %>
+    <p>Öffne in PayPal „Aktivitäten“ und wähle die erhaltene Zahlung. Übernimm die Transaktionsnummer und den Betrag vor der Gebühr. Bei „Offen“ oder „Einbehalten“ prüfe zuerst, wann das Geld tatsächlich eingegangen ist.</p>
+  <% elsif @payment.provider == "github" %>
+    <p>Nutze eine erhaltene Zahlung im <%= link_to "monatlichen Transaktionsexport von GitHub Sponsors", "https://docs.github.com/de/sponsors/receiving-sponsorships-through-github-sponsors/viewing-your-sponsors-and-sponsorships", target: "_blank", rel: "noopener" %>, nicht die Zusage eines Sponsors. Wird sie über Stripe ausgezahlt, buche sie dort nicht noch einmal.</p>
+  <% end %>
+
+  <%= form_with model: @payment, url: preview_platform_payments_path(provider: @payment.provider), data: { turbo: false, controller: ("stripe-timing" if @payment.stripe?) } do |form| %>
+    <%= render "shared/form_feedback", errors: @payment.errors, summary: true, track: true %>
+    <%= render "stripe_timing", form: form if @payment.stripe? %>
+    <fieldset class="booking-type-group" data-stripe-timing-target="booking" <%= "disabled hidden" unless @payment.ready? %>>
+      <% if @payment.stripe? %>
+        <p>Vergleiche unter „Transaktionen“ → „Alle Aktivitäten“ die Zeile „Zahlung“ mit deinen Angaben. Verwende den Betrag vor Gebühren.</p>
+      <% end %>
+      <p class="form-hint">Gibt es dazu schon eine Rechnung in der App? Erfasse die Zahlung bei der <%= link_to "Rechnung", invoices_path %> und nur die Kosten separat.</p>
+      <% price_options = { inputmode: "decimal", required: true, placeholder: "0,00", data: { controller: "price-input", action: "input->price-input#validate blur->price-input#format" } } %>
+      <div class="form-grid">
+        <div class="field">
+          <%= form.label :reference, @payment.provider == "ebay" ? "Bestellnummer" : "Zahlungs-ID oder eindeutige Belegnummer" %>
+          <%= form.text_field :reference, required: true %>
+        </div>
+        <% unless @payment.stripe? %>
+          <div class="field">
+            <%= form.label :paid_on, "Datum des Zahlungseingangs" %>
+            <%= render "shared/date_picker", form: form, attribute: :paid_on, required: true %>
+            <small>Wann hat die Plattform das Geld für dich erhalten? Die Freigabe zur Auszahlung kann später sein.</small>
+          </div>
+        <% end %>
+        <div class="field">
+          <%= form.label :amount, "Einnahme vor Abzügen in Euro" %>
+          <%= form.text_field :amount, price_options %>
+          <% if @payment.provider == "ebay" %>
+            <small>Artikelpreis einschließlich Versand, den der Käufer bezahlt hat. Prüfe von eBay selbst eingezogene Steuern gesondert.</small>
+          <% else %>
+            <small>Bei Fremdwährung den abgerechneten Eurobetrag vor Gebühren verwenden. Bewahre den Umrechnungsnachweis auf.</small>
+          <% end %>
+        </div>
+        <div class="field">
+          <%= form.label :description, "Beschreibung (optional)" %>
+          <%= form.text_field :description, placeholder: @payment.provider == "ebay" ? "Verkaufter Artikel" : "Projekt oder Zahlungsgrund" %>
+        </div>
+      </div>
+
+      <h2>Welche Kosten sind angefallen?</h2>
+      <p>Wähle nur tatsächlich abgezogene Kosten. Ohne Kosten lässt du alles frei. Gib die Beträge ohne Minuszeichen ein.</p>
+      <% @payment.costs.each do |key, (label, category)| %>
+        <div data-controller="platform-cost" class="booking-type-group">
+          <label class="checkbox-label">
+            <%= form.check_box key, data: { platform_cost_target: "choice", action: "platform-cost#refresh" } %>
+            <span><strong><%= label %></strong><% if key == "extra" && @payment.provider == "stripe" %> (z. B. Radar)<% end %></span>
+          </label>
+          <fieldset class="booking-type-group" data-platform-cost-target="fields" <%= "disabled hidden" unless @payment.public_send(key) == "1" %>>
+            <legend><small><%= bookkeeping_expense_group(category) %> · <%= EuerFields.selection_label(category) %></small></legend>
+            <div class="form-grid">
+              <div class="field">
+                <%= form.label "#{key}_amount", "#{label} in Euro" %>
+                <%= form.text_field "#{key}_amount", price_options %>
+              </div>
+              <div class="field">
+                <%= form.label "#{key}_on", key == "fee" ? "Anderes Gebührendatum (optional)" : "Datum: #{label}" %>
+                <%= render "shared/date_picker", form: form, attribute: "#{key}_on", required: key != "fee" %>
+                <% if key == "fee" %><small>Leer lassen, wenn die Gebühr direkt beim Zahlungseingang abgezogen wurde.</small><% end %>
+                <% if key == "extra" && @payment.stripe? %><small>Prüfe den tatsächlichen Abzug in der eigenen Gebührenzeile. Er kann in ein anderes Jahr fallen als die Zahlung.</small><% end %>
+              </div>
+            </div>
+          </fieldset>
+        </div>
+      <% end %>
+      <% if @payment.provider == "stripe" %>
+        <p class="form-hint">Steht Radar in einer eigenen Zeile? Nimm für die Transaktionsgebühr nur den Abzug in der Zahlungszeile, nicht die Gebührensumme aus der Detailansicht.</p>
+      <% end %>
+      <div class="invoice-actions">
+        <%= form.button button_label("Buchungen prüfen", icon: :preview), class: "button button--primary" %>
+      </div>
+    </fieldset>
+    <%= link_to button_label("Abbrechen", icon: :cancel), bookkeeping_entries_path, class: "button button--secondary" %>
+  <% end %>
+<% end %>

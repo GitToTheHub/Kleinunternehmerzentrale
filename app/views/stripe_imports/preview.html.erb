@@ -1,0 +1,35 @@
+<% content_for :title, "Stripe: Übernahme prüfen" %>
+<main class="stripe-import">
+  <h1><%= platform_icon("stripe") %> Stripe: Übernahme prüfen</h1>
+  <p>Nur diese Einzelbuchungen werden gespeichert. Die Beträge nach Abzügen dienen zum Abgleich und sind keine weiteren Einnahmen.</p>
+  <% excluded = @import.rows.count { |row| row["note"] || @import.choices.dig(row["id"], "purpose") == "skip" } %>
+  <% if excluded.positive? %><p>Nicht in der Übernahme enthalten: <%= excluded %> von <%= @import.rows.size %> Vorgängen.</p><% end %>
+  <% @import.entries.group_by(&:effective_year).sort.each do |year, entries| %>
+    <% income, costs = @import.totals.fetch(year) %>
+    <section class="bookkeeping-overview">
+      <h2>Buchungen für <%= year %></h2>
+      <% unless EuerFields.supported?(year) && EuerTaxRules.checked?(year) %><p>Die EÜR-Zuordnung für <%= year %> ist vorläufig.</p><% end %>
+      <dl class="bookkeeping-totals">
+        <% entries.sort_by(&:paid_on).each do |entry| %>
+          <div>
+            <dt><%= entry.paid_on.strftime("%d.%m.%Y") %> · <%= entry.description %><br><small><%= entry.reference %> · <%= EuerFields.selection_label(entry.category) %></small></dt>
+            <dd><%= euro(entry.kind == "income" ? entry.amount : -entry.amount) %></dd>
+          </div>
+        <% end %>
+      </dl>
+      <p>Einnahmen: <%= euro(income) %> · Gebühren: <%= euro(costs) %> · <strong>Nach Abzügen: <%= euro(income - costs) %></strong></p>
+    </section>
+  <% end %>
+  <% if @import.totals.size > 1 %>
+    <p><strong>Nach Abzügen über alle Jahre: <%= euro(@import.totals.values.sum { |income, costs| income - costs }) %></strong></p>
+  <% end %>
+  <p>Prüfe auch bei Auslandsgebühren, ob du selbst Umsatzsteuer schuldest (Reverse Charge). Das berechnet dieser Import nicht.</p>
+  <%= form_with url: stripe_imports_path, data: { turbo: false } do %>
+    <%= hidden_field_tag :token, @token %>
+    <label class="checkbox-label"><%= check_box_tag :confirmed, "1", false, required: true %><span>Ich habe Beträge, Zahlungstage und Zuordnungen geprüft und möchte diese Vorgänge einschließlich der gezeigten Gebühren buchen.</span></label>
+    <div class="invoice-actions">
+      <%= button_tag button_label("Buchungen übernehmen", icon: :save), class: "button button--primary" %>
+      <%= button_tag button_label("Zuordnung ändern", icon: :edit), name: "edit", value: "1", formnovalidate: true, class: "button button--secondary" %>
+    </div>
+  <% end %>
+</main>

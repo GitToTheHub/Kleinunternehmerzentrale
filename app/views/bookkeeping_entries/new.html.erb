@@ -1,3 +1,10 @@
 <% title = @invoice_payment ? invoice_payment_title(@entry.invoice) : "Buchung erfassen" %>
 <% content_for :title, title %>
-<main><h1><%= title %></h1><%= render @invoice_payment ? "invoice_payment_form" : "form" %></main>
+<%= payment_container do %>
+  <% if inline_payment? %>
+    <h2><%= @entry.kind == "expense" ? "Ausgabe erfassen" : "Überweisung erfassen" %></h2>
+  <% else %>
+    <h1><%= title %></h1>
+  <% end %>
+  <%= render @invoice_payment ? "invoice_payment_form" : "form" %>
+<% end %>

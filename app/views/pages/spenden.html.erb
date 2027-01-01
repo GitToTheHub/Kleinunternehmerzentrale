@@ -16,8 +16,7 @@
     </p>
     <p>
       Die vorhandenen Funktionen unterstützen Rechnungen, die manuelle Erfassung von Zahlungen und die
-      Vorbereitung der EÜR. Ein Belegarchiv gibt es bisher nicht. Die App ist noch in Entwicklung
-      und ersetzt keine individuelle Steuerberatung.
+      Vorbereitung der EÜR. Ein Belegarchiv gibt es bisher nicht. Die App ist noch in Entwicklung.
     </p>
   </section>
 
@@ -42,12 +41,12 @@
         <p>IBAN <span class="donation-address">DE80 2415 0001 0025 3347 31</span></p>
       </div>
       <div>
-        <h3><%= button_icon(:email) %> PayPal</h3>
+        <h3><%= platform_icon("paypal") %> PayPal</h3>
         <p>Verwende für deine Spende bei PayPal diese E-Mail-Adresse.</p>
         <p class="donation-address">manuelbeck87@outlook.de</p>
       </div>
       <div>
-        <h3><%= button_icon(:heart) %> GitHub Sponsors</h3>
+        <h3><%= platform_icon("github") %> GitHub Sponsors</h3>
         <p>Mit einem GitHub-Konto kannst du einmalig oder monatlich spenden.</p>
         <%= link_to button_label("GitHub Sponsors öffnen", icon: :external), "https://github.com/sponsors/GitToTheHub", class: "button", target: "_blank", rel: "noopener" %>
       </div>
@@ -59,7 +58,7 @@
     <ul>
       <li>Eine Spende ist freiwillig, du kannst sie jederzeit sein lassen. Auch ohne Spende bleibt alles für dich nutzbar.</li>
       <li>Du bekommst <strong>keine Spendenquittung</strong>. Das Projekt ist kein gemeinnütziger Verein, deshalb kannst du die Spende <strong>nicht als Spende von der Steuer absetzen</strong>.</li>
-      <li>Ob du die Zahlung ausnahmsweise als Betriebsausgabe ansetzen kannst, hängt vom Einzelfall ab. Verlass dich nicht darauf und frag im Zweifel deine Steuerberatung.</li>
+      <li>Prüfe vor einer Buchung als Betriebsausgabe, welchen konkreten betrieblichen Zweck die Zahlung hat.</li>
     </ul>
   </section>
 
@@ -77,8 +76,8 @@
     <p>
       <strong>Für dich bedeutet das:</strong> Bekommst du als Selbstständige oder Selbstständiger Geld geschenkt, weil Leute deine
       Arbeit gut finden (Spenden, „Trinkgeld“, Unterstützung über Plattformen), gehört das meist zu deinen Einnahmen.
-      Schreib es mit auf, und gib es mit an. Das ist kein Grund zur Sorge, es ist nur eine weitere Einnahme.
-      Wenn du unsicher bist, ob etwas Einnahme oder privates Geschenk ist, frag kurz bei Finanzamt oder Steuerberatung nach.
+      Prüfe den Verwendungszweck und die Nachricht zur Zahlung. Notiere bei der Buchung, für welches Projekt du das Geld bekommen hast.
+      <%= link_to "Beispiel: Freiwillige Unterstützung für ein Softwareprojekt", hilfe_path(anchor: "stripe") %>
     </p>
   </section>
 </main>

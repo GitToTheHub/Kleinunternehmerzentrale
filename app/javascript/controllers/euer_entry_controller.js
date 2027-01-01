@@ -1,7 +1,8 @@
 import { Controller } from "@hotwired/stimulus"
+import { parsePrice } from "price_input"
 
 export default class extends Controller {
-  static targets = ["dateField", "areaSummary", "areaName", "areaCards", "areaEdit", "typePicker", "typeSummary", "typeName", "typeDescription", "typeCards", "typeOptions", "typeEdit", "categoryLabel", "expenseGroupField", "expenseGroup", "categoryChoice", "expenseExample", "expenseSearch", "kindDescription", "kindExample", "kindExampleRow", "kindDetail", "kindIcon", "kindSummary", "kindLabel", "kindChange", "kindChoices", "kindCancel", "fields", "mixedToggle", "mixedPanel", "businessPercent", "usageNotes", "mixedPreview", "mixedUseField", "kind", "dateLabel", "amountLabel", "amountHint", "descriptionLabel", "descriptionHint", "category", "categoryField", "categoryHelp", "context", "account", "accountLabel", "reversal", "expenseField", "cashField", "reversalField", "invoiceField", "invoice", "foreignPaymentHint", "amount", "reference", "description", "submit"]
+  static targets = ["assignment", "kindExplanation", "quickTopics", "privatePayment", "dateField", "areaSummary", "areaName", "areaCards", "areaEdit", "typePicker", "typeSummary", "typeName", "typeDescription", "typeCards", "typeOptions", "typeEdit", "categoryLabel", "expenseGroupField", "expenseGroup", "categoryChoice", "expenseExample", "expenseSearch", "kindDescription", "kindExample", "kindExampleRow", "kindDetail", "kindIcon", "kindSummary", "kindLabel", "kindChange", "kindChoices", "kindCancel", "fields", "mixedToggle", "mixedPanel", "businessPercent", "usageNotes", "mixedPreview", "mixedUseField", "kind", "dateLabel", "amountLabel", "amountHint", "descriptionLabel", "descriptionHint", "category", "categoryField", "categoryHelp", "context", "account", "accountLabel", "reversal", "expenseField", "cashField", "reversalField", "invoiceField", "invoice", "foreignPaymentHint", "amount", "reference", "description", "submit"]
 
   connect() {
     this.categoryOptions = Array.from(this.categoryTarget.options, option => option.cloneNode(true))
@@ -13,6 +14,11 @@ export default class extends Controller {
     const selected = this.categoryTarget.value
     this.categoryTarget.replaceChildren(...this.categoryOptions.map(option => option.cloneNode(true)))
     this.categoryTarget.value = selected
+  }
+
+  editAssignment(event) {
+    this.assignmentTarget.remove()
+    this.editExpenseGroup(event)
   }
 
   editExpenseGroup(event) { this.areaOpen = true; this.refresh(); this.focusExpenseChoices(this.areaCardsTarget, event) }
@@ -37,6 +43,8 @@ export default class extends Controller {
   syncExpenseCards(expense) {
     const group = this.expenseGroupTarget.value
     const selected = this.categoryTarget.value
+    if (this.hasQuickTopicsTarget) this.quickTopicsTarget.hidden = !expense || !!group
+    this.kindExplanationTarget.hidden = expense && !!selected
     this.areaSummaryTarget.hidden = !group
     this.areaNameTarget.textContent = group
     this.areaCardsTarget.hidden = !!group && !this.areaOpen
@@ -213,18 +221,25 @@ export default class extends Controller {
   }
 
   updateMixedPreview() {
-    if (!this.hasMixedPreviewTarget || this.mixedPanelTarget.hidden) return
-    const number = value => Number(value.includes(",") ? value.trim().replace(/\./g, "").replace(",", ".") : value.trim())
-    const amount = number(this.amountTarget.value)
-    const percent = Number(this.businessPercentTarget.value.replace(",", "."))
-    if (!(amount > 0 && percent > 0 && percent <= 100)) {
+    if (!this.hasMixedPreviewTarget || this.selectedKind?.value !== "expense") return
+    const amount = parsePrice(this.amountTarget.value)
+    const mixed = !this.mixedPanelTarget.hidden
+    const percent = mixed ? parsePrice(this.businessPercentTarget.value) : 100
+    const valid = amount > 0 && amount < 10_000_000_000 && percent > 0 && percent <= 100
+    const money = value => value.toLocaleString("de-DE", { style: "currency", currency: "EUR" })
+    const privatelyPaid = this.accountTarget.value === "private"
+    const business = Math.round(Math.round(amount * 100) * Math.round(percent * 100) / 10000) / 100
+    this.privatePaymentTarget.textContent = valid
+      ? `${money(business)} hast du für den Betrieb selbst bezahlt. Das ist deine Privateinlage. Die App berücksichtigt sie automatisch. Buche sie nicht noch einmal.`
+      : "Du hast eigenes Geld für den Betrieb verwendet. Buche nur diese Ausgabe."
+    if (!mixed) return
+    if (!valid) {
       this.mixedPreviewTarget.textContent = "Gib Rechnungsbetrag und betrieblichen Anteil ein, um die Aufteilung zu sehen."
       return
     }
-    const business = Math.round(amount * percent) / 100
-    const money = value => value.toLocaleString("de-DE", { style: "currency", currency: "EUR" })
-    this.mixedPreviewTarget.textContent = `${money(business)} betrieblich, ${money(amount - business)} privat. ` +
-      (this.accountTarget.value === "private" ? `${money(business)} werden zusätzlich als Einlage berücksichtigt.` : `${money(amount - business)} werden zusätzlich als Entnahme berücksichtigt.`) + " Dafür keinen zweiten Vorgang anlegen."
+    const personal = amount - business
+    this.mixedPreviewTarget.textContent = `${money(business)} betrieblich, ${money(personal)} privat.` +
+      (privatelyPaid || personal <= 0 ? "" : ` Die App erfasst die ${money(personal)} für dich privat automatisch als Entnahme.`)
   }
 
   updateHints() {
@@ -233,10 +248,11 @@ export default class extends Controller {
     const category = this.categoryTarget.value
     const copy = this.selectedKind.dataset
     const incoming = (kind === "income" && !this.reversalTarget.checked) || (kind === "expense" && this.reversalTarget.checked)
-    this.accountLabelTarget.textContent = kind === "income" ? "Zahlungsart" : (incoming ? "Geld erhalten auf" : "Bezahlt von")
-    this.accountTarget.querySelector('option[value="business"]').textContent = kind === "income" ? "Geschäftskonto" : "Betriebskonto / Betriebskasse"
     const cashOption = this.accountTarget.querySelector('option[value="cash"]')
-    cashOption.hidden = cashOption.disabled = kind !== "income"
+    const incomeLabel = cashOption ? "Zahlungsart" : "Auf welchem Konto ist das Geld eingegangen?"
+    this.accountLabelTarget.textContent = kind === "income" ? incomeLabel : (incoming ? "Geld erhalten auf" : "Bezahlt von")
+    this.accountTarget.querySelector('option[value="business"]').textContent = kind === "income" ? "Geschäftskonto" : "Betriebskonto / Betriebskasse"
+    if (cashOption) cashOption.hidden = cashOption.disabled = kind !== "income"
     if (kind !== "income" && this.accountTarget.value === "cash") this.accountTarget.value = "business"
     this.accountTarget.dispatchEvent(new CustomEvent("payment-kind-change", { bubbles: true }))
     this.accountTarget.querySelector('option[value="private"]').textContent = incoming ? "Privatkonto" : "Privatkonto / privat bezahlt"
