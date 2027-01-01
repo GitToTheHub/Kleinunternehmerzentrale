@@ -241,6 +241,7 @@ class WorkspacesTest < ActionDispatch::IntegrationTest
   end
 
   test "Storno zählt beim Umsatz mit und hebt ihn auf" do
+    travel_to Time.zone.local(2026, 11, 10)
     post invoices_url, params: invoice_params
     original = Invoice.last
     post cancel_invoice_url(original)

@@ -68,7 +68,7 @@ class InvoicePaymentsTest < ActionDispatch::IntegrationTest
     assert_equal 160, entry.amount
     assert_equal "private", entry.payment_account
     assert_includes entry.description, "Beratung Oktober"
-    assert_equal 160, BookkeepingReport.new(@workspace.bookkeeping_entries, Date.current.year).income
+    assert_equal 160, BookkeepingReport.new(@workspace.bookkeeping_entries, entry.paid_on.year).income
     get new_bookkeeping_entry_url(invoice_id: invoice.id)
     assert_redirected_to edit_bookkeeping_entry_url(entry)
   end

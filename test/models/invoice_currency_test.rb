@@ -11,6 +11,7 @@ class InvoiceCurrencyTest < ActiveSupport::TestCase
   end
 
   test "Fremdwaehrung wird genau in Euro umgerechnet und Storno verwendet denselben Kurs" do
+    travel_to Time.zone.local(2026, 11, 10)
     invoice = invoice_in("USD")
     invoice.save!
     assert_equal BigDecimal("100.01"), invoice.total

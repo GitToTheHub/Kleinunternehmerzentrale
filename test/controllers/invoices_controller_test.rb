@@ -444,6 +444,7 @@ class InvoicesControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "Rechnungsart wird in Vorschau Entwurf und Festschreibung gleich ersetzt" do
+    travel_to Time.zone.local(2026, 11, 10)
     format = "[Rechnungsart]-[Jahr]-[Fortlaufendenummer]"
     assert_no_difference [ "Invoice.count", "Workspace.count" ] do
       get next_number_invoices_url, params: { issued_on: "2026-10-08", invoice_number_format: format, billing_kind: "advance" }, as: :json
@@ -686,7 +687,7 @@ class InvoicesControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :redirect
     invoice = Invoice.last
-    assert_equal "S-#{Date.current.year}-0002", invoice.invoice_number
+    assert_equal "S-#{invoice.issued_on.year}-0002", invoice.invoice_number
     assert_equal one_time_format, invoice.invoice_number_format
     assert_equal default_format, invoice.workspace.business_profile.reload.invoice_number_format
     get new_invoice_url
@@ -1118,6 +1119,7 @@ class InvoicesControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "speichert Absender und Kunde und füllt sie bei der nächsten Rechnung vor" do
+    travel_to Time.zone.local(2026, 11, 10)
     2.times do
       post invoices_url, params: { invoice: invoice_params_for("Kundin GmbH").merge(buyer_contact_name: "Mira Mustermann") }
       assert_response :redirect
