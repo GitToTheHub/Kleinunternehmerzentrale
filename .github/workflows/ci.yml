@@ -154,6 +154,8 @@ jobs:
       RAILS_MASTER_KEY: ${{ secrets.RAILS_MASTER_KEY }}
       SMTP_USERNAME: ${{ secrets.SMTP_USERNAME }}
       SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+      STRIPE_APP_CLIENT_ID: ${{ vars.STRIPE_APP_CLIENT_ID }}
+      STRIPE_APP_OAUTH_KEY: ${{ secrets.STRIPE_APP_OAUTH_KEY }}
       SMTP_ADDRESS: ${{ vars.SMTP_ADDRESS || 'mail.your-server.de' }}
       SMTP_PORT: ${{ vars.SMTP_PORT || '587' }}
       FIRST_SETUP: ${{ inputs.setup || false }}

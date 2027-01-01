@@ -18,10 +18,17 @@ env:
     - RAILS_MASTER_KEY
     - SMTP_USERNAME
     - SMTP_PASSWORD
+<% if !ENV["STRIPE_APP_CLIENT_ID"].to_s.empty? %>
+    - STRIPE_APP_OAUTH_KEY
+<% end %>
   clear:
     APP_VERSION: <%= ENV.fetch("GITHUB_SHA", "Entwicklung").inspect %>
     SOLID_QUEUE_IN_PUMA: true
     APP_DOMAIN: kleinunternehmerzentrale.de
+<% if !ENV["STRIPE_APP_CLIENT_ID"].to_s.empty? %>
+    STRIPE_APP_CLIENT_ID: <%= ENV.fetch("STRIPE_APP_CLIENT_ID").inspect %>
+    STRIPE_APP_REDIRECT_URI: https://kleinunternehmerzentrale.de/buchhaltung/stripe/freigabe
+<% end %>
     SMTP_ADDRESS: <%= ENV.fetch("SMTP_ADDRESS", "mail.your-server.de") %>
     SMTP_PORT: <%= ENV.fetch("SMTP_PORT", "587") %>
     MAIL_FROM: <%= ENV.fetch("MAIL_FROM", "Kleinunternehmerzentrale <service@kleinunternehmerzentrale.de>").inspect %>

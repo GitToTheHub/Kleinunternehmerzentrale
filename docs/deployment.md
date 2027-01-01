@@ -38,6 +38,14 @@ Vor dem ersten Deployment die [Betriebsvoraussetzungen](betrieb.md) prüfen.
 | Secret | `RAILS_MASTER_KEY` | Passender Schlüssel zu `config/credentials.yml.enc` |
 | Secret | `SMTP_USERNAME` | Benutzername des Versandpostfachs |
 | Secret | `SMTP_PASSWORD` | Passwort des Versandpostfachs |
+| Variable | `STRIPE_APP_CLIENT_ID` | Optional: Live-Client-ID der registrierten Stripe App |
+| Secret | `STRIPE_APP_OAUTH_KEY` | Nur mit Client-ID: eingeschränkter Betreiberschlüssel für den OAuth-Tokenaustausch |
+
+Für „Mit Stripe verbinden“ zuerst die [Stripe App einrichten](buchhaltung-umfang.md#einrichtung-der-freigabe-durch-den-betreiber).
+Kamal setzt bei konfigurierter Client-ID die Rücksprungadresse auf
+`https://kleinunternehmerzentrale.de/buchhaltung/stripe/freigabe`.
+Ohne Client-ID bleibt die manuelle Einrichtung für Nutzer des Online-Dienstes verfügbar.
+Nutzerschlüssel gehören niemals in die Deployment-Konfiguration.
 
 Den Server-Hostschlüssel anhand der Hoster-Konsole oder einer bereits verifizierten
 SSH-Verbindung prüfen. `ssh-keyscan` allein bestätigt nicht die Identität des Servers.
