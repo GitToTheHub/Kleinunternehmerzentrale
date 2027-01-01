@@ -7,6 +7,7 @@ missing << "geprüfte Berechnungsregeln" unless EuerTaxRules.checked?(year)
 missing << "jährliche Informationswerte" unless Steuerwerte::STAND.include?(year.to_s)
 
 if missing.any?
-  abort "Für #{year} prüfen: #{missing.join(', ')}. Vorgehen in docs/euer-jahreswechsel.md."
+  message = "Für #{year} prüfen: #{missing.join(', ')}. Vorgehen in docs/euer-jahreswechsel.md."
+  abort(ENV["GITHUB_ACTIONS"] == "true" ? "::error title=Steuerjahr #{year} noch nicht geprüft::#{message}" : message)
 end
 puts "Jahresstände für #{year} hinterlegt. Die fachliche Prüfung erfolgt anhand der amtlichen Quellen."
