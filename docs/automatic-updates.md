@@ -20,7 +20,12 @@ Nach Übernahme der Konfiguration auf `main` ist der Zeitplan aktiv.
   Fehlgeschlagene Versionsabfragen werden dort als Warnung sichtbar.
 - GitHub Actions erhalten weiterhin Dependabot-Pull-Requests. Patch- und
   Minor-Updates werden nach erfolgreicher CI automatisch zusammengeführt.
+  Dafür muss der Pull Request aus demselben Repository stammen und genau
+  einen von Dependabot signierten Commit mit eindeutigem Update-Typ enthalten.
+  Ändert sich der getestete Stand oder `main`, muss die CI erneut laufen.
   Hauptversionssprünge bleiben manuell zu prüfen.
+- Alte Dependabot-Vorschläge für Gems nicht zusätzlich übernehmen, wenn
+  die wöchentliche Wartung bereits dieselbe oder eine neuere Version installiert hat.
 
 Einzelne engere Gem-Vorgaben bleiben bewusst bestehen, zum Beispiel für
 `zugpferd`. Lokal nach einem Ruby-Update `asdf install` ausführen. Das System-Ruby
